@@ -153,3 +153,4 @@ e deja în aplicație.
 | 15 oct. 2026 | `PULS 2026-2027 (Responses) (5).xlsx` | `(Responses) (4).xlsx` | 84 | 3 |
 | 20 oct. 2026 | `PULS 2026-2027 V2 (Responses).xlsx` (formular nou) | `(Responses) (5).xlsx` | 1 | 1 |
 | 24 oct. 2026 | `PULS 2026-2027 (Responses) (6).xlsx` (tot formularul vechi) | `(Responses) (5).xlsx` | 94 | 9 |
+| 28 oct. 2026 | `PULS 2026-2027 (Responses) (8).xlsx` (V2 (1) - nimic nou) | `(Responses) (6).xlsx` | 96 | 2, amândouă deja musafiri goi în app |

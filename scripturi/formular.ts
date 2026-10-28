@@ -425,12 +425,37 @@ function prenumeApropiat(prenume: string): string | null {
  * Uneori sunt completate invers - „Nume: Rafaela, Prenume: Todor". Le întoarcem
  * doar când e limpede: în căsuța de prenume nu e niciun prenume știut, iar în
  * cea de nume e. Altfel lăsăm cum a scris omul.
+ *
+ * Alteori tot numele e la „Nume", iar la „Prenume" vine doar alintul -
+ * „Nume: Nan Diana Beatrice, Prenume: Bea". Alintul nu intră în nume, iar din
+ * căsuța de nume prenumele știute merg în față și restul e numele de familie.
  */
 function numeleAdolescentului(
   numeFamilie: string,
   prenume: string,
-): { nume: string; prenume: string; inversat: boolean } | null {
+): { nume: string; prenume: string; inversat: boolean; alint?: string } | null {
   if (!numeFamilie && !prenume) return null;
+
+  const cuvinte = numeFamilie.trim().split(/\s+/);
+  const alint = normalizeaza(prenume);
+  const eAlint =
+    alint.length > 0 &&
+    !sexDinPrenume(prenume) &&
+    cuvinte.some((c) => normalizeaza(c) !== alint && normalizeaza(c).startsWith(alint));
+  if (eAlint) {
+    const prenumele = cuvinte.filter((c) => sexDinPrenume(c));
+    const familia = cuvinte.filter((c) => !sexDinPrenume(c));
+    if (prenumele.length > 0 && familia.length > 0) {
+      const primul = prenumele.join(" ");
+      return {
+        nume: `${numeFrumos(primul)} ${numeFrumos(familia.join(" "))}`,
+        prenume: primul,
+        inversat: false,
+        alint: prenume.trim(),
+      };
+    }
+  }
+
   const inversat = !sexDinPrenume(prenume) && sexDinPrenume(numeFamilie) !== null;
   const [familia, primul] = inversat ? [prenume, numeFamilie] : [numeFamilie, prenume];
   return {
@@ -675,6 +700,11 @@ async function main() {
         `Numele și prenumele erau scrise invers în formular - le-am întors („${nume}"). Verifică.`,
       );
     }
+    if (scris.alint) {
+      note.push(
+        `La prenume scria doar „${scris.alint}", iar tot numele era la „Nume" - l-am luat de acolo („${nume}"). Verifică.`,
+      );
+    }
 
     if (dinExportulVechi) {
       const cheie = normalizeaza(nume);
@@ -766,8 +796,14 @@ async function main() {
     for (const bloc of parinti) {
       const brutNumeP = textDinCelula(rand.getCell(bloc.nume).value);
       const brutPrenumeP = textDinCelula(rand.getCell(bloc.prenume).value);
-      const numeP = eNimic(brutNumeP) ? "" : numeFrumos(brutNumeP);
       const prenumeP = eNimic(brutPrenumeP) ? "" : numeFrumos(brutPrenumeP);
+      // „Nume: Nan Adina, Prenume: Adina" - prenumele scris și la nume nu se dublează.
+      const numeP = eNimic(brutNumeP)
+        ? ""
+        : numeFrumos(brutNumeP)
+            .split(" ")
+            .filter((c) => !prenumeP || normalizeaza(c) !== normalizeaza(prenumeP))
+            .join(" ") || numeFrumos(brutNumeP);
       const relatie = textDinCelula(rand.getCell(bloc.relatie).value).trim();
       const telefonP = telefonCurat(textDinCelula(rand.getCell(bloc.telefon).value));
       if (telefonP.nota) note.push(`Părinte: ${telefonP.nota}`);
