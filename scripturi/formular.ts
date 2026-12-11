@@ -15,6 +15,14 @@
  * Așa verifici doar rândurile noi, nu toată lista de la capăt. Cine era deja
  * în exportul vechi e sărit după nume - la fel cum face și importul.
  *
+ * Dă-i și exportul aplicației („puls-pulsisti-...", „puls-grupe-..."), ca să-i
+ * sară și pe cei care sunt deja pe o fișă, chiar dacă numele e scris puțin
+ * altfel („Darian Stirbu" în aplicație, „Darian Nathanael Stirbu" acum):
+ *
+ *   `npm run formular -- "nou.xlsx" --fata-de "vechi.xlsx" --din-aplicatie "puls-grupe-....xlsx"`
+ *
+ * Pentru ei scrie în raport ce a venit altfel în formular decât e pe fișă.
+ *
  * Două lucruri nu se pot scoate din formular, așa că rămân rubrici goale:
  *  - GRUPA - formularul nu întreabă cine merge la care grupă. Nu e nevoie s-o
  *    completezi aici: importul primește și rânduri fără grupă, iar împărțirea
@@ -31,7 +39,7 @@ import { basename, dirname, resolve } from "node:path";
 import ExcelJS from "exceljs";
 
 import { COLOANE } from "../lib/import-coloane";
-import { faraBiserica } from "../lib/util/biserica-text";
+import { faraBiserica, spuneCaNuEMembru } from "../lib/util/biserica-text";
 import { emailValid } from "../lib/util/email";
 
 /* ------------------------------------------------------------------ *
@@ -233,13 +241,11 @@ function distanta(a: string, b: string): number {
   return rand[b.length];
 }
 
-/** Cuvintele prin care cineva spune, într-un formular, „nu ține de nicio biserică". */
-const FARA_BISERICA = ["-", "--", "fara", "fara biserica", "niciuna", "nicio", "nu", "n/a"];
-
 function bisericaCurata(brut: string): { nume: string; nota?: string } {
   const curat = normalizeaza(brut);
   if (!curat) return { nume: "" };
-  if (FARA_BISERICA.includes(curat)) return { nume: "-" };
+  // „-", „Momentan nu", „Nici una" - un răspuns limpede, deci fără notă.
+  if (spuneCaNuEMembru(brut)) return { nume: "-" };
 
   /*
     „Ortodoxă", „Biserica catolică" - o denominațiune scrisă în locul unei
@@ -367,18 +373,18 @@ function bisericaFamiliei(
  * decât o presupunere trecută ca fapt.
  */
 const BAIETI = `abel adrian albert alex alexandru alin amos andrei anton aurel beniamin bogdan
-caleb calin catalin ciprian claudiu constantin cosmin costi cristi cristian damian dan daniel darius david
+caleb calin catalin ciprian claudiu constantin cosmin costi cristi cristian damian dan daniel darian darius david
 denis dorel dorin dragos eduard edward elias emanuel emil eric eusebiu ezra fabian filip flavius florin
 gabriel george gheorghe horia iacob ianis ilie ioan ioas ion ionut iosif iosua isaac iulian iustin
 jeremy jhonatan jonathan kevin liviu luca lucas marcel marcu marcus marian marius mark matei mateo matias
-mihai mircea moise natan natanael nelu nicolae noe oliver ovidiu patrick paul pavel petru radu
+mihai mircea moise natan natanael nathanael nelu nicolae noe oliver ovidiu patrick paul pavel petru radu
 rares raul rawad robert roman samuel samuil sebastian sem serafino seth silviu simon sorin stefan
 teodor tiberiu timotei tudor valentin vasile victor vlad vladimir`;
 
 const FETE = `abbigail abi abigail ada adela adina adriana agnes alesia alessia alexandra alina
 alisa amalia ana anastasia anca andreea anelisse aneta antonia ariana aurora aylin beatrice bianca camelia
 carla carmen casandra catalina cezara clara claudia corina cristina dalia damaris dana daniela
-daria debora delia denisa diana doina dorina doris elena eliana eliane elisabeta elisabeth eliza ella
+daria debora delia denisa diana doina dorina doris elena eliana eliane elina elisabeta elisabeth elissa eliza ella
 emanuela emima emma erika estera eva evelina fabiola felicia flavia florina gabriela georgiana giulia gloria hadina
 iasmina iemima ileana ilinca ioana iulia iuliana ivona joellin julia karina larisa laura lavinia lea
 lidia ligia liliana lois loredana luiza magdalena maia mara maria mariana marta medeea melania mihaela
@@ -429,10 +435,15 @@ function prenumeApropiat(prenume: string): string | null {
  * Alteori tot numele e la „Nume", iar la „Prenume" vine doar alintul -
  * „Nume: Nan Diana Beatrice, Prenume: Bea". Alintul nu intră în nume, iar din
  * căsuța de nume prenumele știute merg în față și restul e numele de familie.
+ *
+ * Cel mai bun semn e însă numele de familie al părinților, scris mai jos în
+ * același rând: „Călin" și „Ion" sunt și prenume, dar dacă așa se numește
+ * mama, atunci în căsuța de nume e numele de familie, nu un prenume.
  */
 function numeleAdolescentului(
   numeFamilie: string,
   prenume: string,
+  familiaParintilor: string[] = [],
 ): { nume: string; prenume: string; inversat: boolean; alint?: string } | null {
   if (!numeFamilie && !prenume) return null;
 
@@ -456,7 +467,12 @@ function numeleAdolescentului(
     }
   }
 
-  const inversat = !sexDinPrenume(prenume) && sexDinPrenume(numeFamilie) !== null;
+  const alParintilor = familiaParintilor.map(normalizeaza).filter(Boolean);
+  const inversat = alParintilor.includes(normalizeaza(numeFamilie))
+    ? false
+    : alParintilor.includes(normalizeaza(prenume))
+      ? true
+      : !sexDinPrenume(prenume) && sexDinPrenume(numeFamilie) !== null;
   const [familia, primul] = inversat ? [prenume, numeFamilie] : [numeFamilie, prenume];
   return {
     // În aplicație numele se scriu „Prenume Nume", ca într-o agendă de telefon.
@@ -679,6 +695,14 @@ async function main() {
   const saritiDinVechi = new Map<string, number>();
   const completatDinNou: string[] = [];
 
+  // Exportul aplicației, ca să nu scriem a doua oară pe cineva care e deja acolo.
+  const indiceAplicatie = process.argv.indexOf("--din-aplicatie");
+  const dinAplicatie =
+    indiceAplicatie === -1
+      ? null
+      : await pulsistiiDinAplicatie(resolve(process.argv[indiceAplicatie + 1] ?? ""));
+  const dejaInAplicatie: string[] = [];
+
   const text = (rand: ExcelJS.Row, cheie: CheieIntrebare): string => {
     const coloana = gasite.get(cheie);
     return coloana ? textDinCelula(rand.getCell(coloana).value).trim() : "";
@@ -690,7 +714,11 @@ async function main() {
 
   for (let nrRand = 2; nrRand <= foaie.rowCount; nrRand++) {
     const rand = foaie.getRow(nrRand);
-    const scris = numeleAdolescentului(text(rand, "nume"), text(rand, "prenume"));
+    const scris = numeleAdolescentului(
+      text(rand, "nume"),
+      text(rand, "prenume"),
+      parinti.map((bloc) => textDinCelula(rand.getCell(bloc.nume).value)),
+    );
     if (!scris) continue;
     const { nume, prenume } = scris;
 
@@ -925,6 +953,33 @@ async function main() {
       }
     }
 
+    /*
+      Cine e deja în aplicație nu intră în fișierul de import: importul l-ar
+      scrie din nou, dacă numele diferă fie și cu un prenume. Ce a scris acum
+      în formular și nu se potrivește cu fișa lui iese în raport.
+    */
+    if (dinAplicatie) {
+      const potrivit = potrivireaDinAplicatie(nume, dinAplicatie);
+      if (potrivit) {
+        const { om, exact } = potrivit;
+        const unde = om.grupa ? ` (${om.grupa})` : "";
+        const spus: string[] = [];
+        if (!exact) {
+          spus.push(`în aplicație e scris „${om.nume}" - dacă e el, completează-l pe fișă`);
+        }
+        const alLui = om.biserica.replace(/^altă biserică:\s*/, "").trim();
+        const acum = biserica.nume === "-" ? "fără biserică" : biserica.nume;
+        const peFisa = alLui ? alLui : "fără biserică";
+        if (biserica.nume && normalizeaza(alLui) !== normalizeaza(biserica.nume === "-" ? "" : biserica.nume)) {
+          spus.push(`biserica: pe fișă „${peFisa}", în formular „${acum}"`);
+        }
+        dejaInAplicatie.push(
+          `${nume}${unde}${spus.length > 0 ? ` - ${spus.join("; ")}` : ""}`,
+        );
+        continue;
+      }
+    }
+
     randuri.push({
       randFormular: nrRand,
       nume,
@@ -1013,6 +1068,12 @@ async function main() {
 
   raporteaza(basename(intrare), numeIesire, randuri);
 
+  if (dejaInAplicatie.length > 0) {
+    console.log(`  Sunt deja în aplicație, deci nu-i mai import (${dejaInAplicatie.length}):`);
+    for (const cine of dejaInAplicatie) console.log(`    ${cine}`);
+    console.log("");
+  }
+
   if (dinExportulVechi) {
     const sariti = [...saritiDinVechi.values()].reduce((a, b) => a + b, 0);
     console.log(`  Săriți, fiindcă erau și în exportul vechi: ${sariti}.`);
@@ -1058,6 +1119,97 @@ async function numeleDinExport(cale: string): Promise<Map<string, number>> {
     numar.set(cheie, (numar.get(cheie) ?? 0) + 1);
   }
   return numar;
+}
+
+/** Un pulsist așa cum îl scoate aplicația în Excel. */
+type DinAplicatie = { nume: string; grupa: string; biserica: string };
+
+/**
+ * Pulsiștii care sunt deja în aplicație, din exportul ei („puls-pulsisti-...",
+ * „puls-grupe-...").
+ *
+ * Importul sare peste cine e deja acolo, dar potrivește numele literă cu
+ * literă: „Darian Nathanael Stirbu" din formular și „Darian Stirbu" din
+ * aplicație sunt pentru el doi oameni, și s-ar scrie de două ori. De-aia ne
+ * uităm noi înainte, cu ochii mai buni (vezi `potrivireaDinAplicatie`).
+ */
+async function pulsistiiDinAplicatie(cale: string): Promise<DinAplicatie[]> {
+  const registru = new ExcelJS.Workbook();
+  try {
+    await registru.xlsx.readFile(cale);
+  } catch {
+    console.error(`Nu pot deschide exportul aplicației: ${cale}`);
+    process.exit(1);
+  }
+
+  const foaie =
+    registru.getWorksheet("Pulsiști") ??
+    registru.worksheets.find((f) =>
+      f
+        .getRow(1)
+        .values.toString()
+        .toLowerCase()
+        .includes("nume"),
+    );
+  if (!foaie) {
+    console.error("Exportul aplicației n-are o foaie cu pulsiști.");
+    process.exit(1);
+  }
+
+  const coloane = new Map<string, number>();
+  foaie.getRow(1).eachCell({ includeEmpty: false }, (celula, nr) => {
+    coloane.set(normalizeaza(textDinCelula(celula.value)), nr);
+  });
+  const colNume = coloane.get("nume");
+  if (!colNume) {
+    console.error(`În exportul aplicației nu găsesc coloana „Nume".`);
+    process.exit(1);
+  }
+
+  const lista: DinAplicatie[] = [];
+  for (let nrRand = 2; nrRand <= foaie.rowCount; nrRand++) {
+    const rand = foaie.getRow(nrRand);
+    const ia = (titlu: string) => {
+      const nr = coloane.get(titlu);
+      return nr ? textDinCelula(rand.getCell(nr).value).trim() : "";
+    };
+    const nume = textDinCelula(rand.getCell(colNume).value).trim();
+    if (!nume) continue;
+    lista.push({ nume, grupa: ia("grupa"), biserica: ia("biserica") });
+  }
+  return lista;
+}
+
+/**
+ * Pulsistul din aplicație care pare a fi cel din formular.
+ *
+ * Potrivirea „apropiată" cere același nume de familie și prenume care se
+ * cuprind unul în altul - „Darian" și „Darian Nathanael". Atât: două fete cu
+ * același nume de familie și prenume diferite rămân două fete.
+ */
+function potrivireaDinAplicatie(
+  nume: string,
+  lista: DinAplicatie[],
+): { om: DinAplicatie; exact: boolean } | null {
+  const curat = normalizeaza(nume);
+  const exact = lista.find((o) => normalizeaza(o.nume) === curat);
+  if (exact) return { om: exact, exact: true };
+
+  const bucati = curat.split(" ");
+  const familia = bucati.at(-1);
+  const prenumele = new Set(bucati.slice(0, -1));
+  if (!familia || prenumele.size === 0) return null;
+
+  const apropiat = lista.find((o) => {
+    const alele = normalizeaza(o.nume).split(" ");
+    const familiaLui = alele.at(-1);
+    const prenumeleLui = new Set(alele.slice(0, -1));
+    if (familiaLui !== familia || prenumeleLui.size === 0) return false;
+    const cuprinse = (mici: Set<string>, mari: Set<string>) =>
+      [...mici].every((p) => mari.has(p));
+    return cuprinse(prenumele, prenumeleLui) || cuprinse(prenumeleLui, prenumele);
+  });
+  return apropiat ? { om: apropiat, exact: false } : null;
 }
 
 const ANTET_APLICATIE = "FFEEF1F7";
@@ -1154,6 +1306,7 @@ function scrieCeMaiTrebuie(registru: ExcelJS.Workbook, randuri: RandIesire[]) {
       : `Coloana „De verificat" e goală - n-am găsit nimic ciudat.`,
     `Cine a răspuns „Nu" la „frecventează PULS" e nou. Dacă vrei să intre ca musafir până e primit în grupă, schimbă-i „Statut" în musafir.`,
     `„Botez" și „Data botezului" nu se întreabă în formular. Le lași goale și le completezi pe fișe, sau le scrii aici dacă le știi.`,
+    `Nici „Părinți divorțați" nu se întreabă în formular. Gol înseamnă „nu știm încă"; scrii da / nu doar unde știi sigur, aici sau pe fișă.`,
     `Cine a scris în dreptul bisericii doar o denominațiune („Ortodoxă", „Catolică") e trecut fără biserică, iar rândul lui e însemnat la „De verificat". Dacă vreunul chiar ține de o parohie și e implicat acolo, scrie-o pe fișa lui după import.`,
     "Încarcă fișierul la Administrare · Import. Îți arată întâi ce urmează să intre; abia după ce confirmi se scrie ceva în baza de date.",
     "După import, treci prin Administrare · Biserici și pune localitatea și denominațiunea la bisericile nou apărute.",
@@ -1174,7 +1327,9 @@ function raporteaza(numeIntrare: string, numeIesire: string, randuri: RandIesire
   }
 
   console.log("");
-  console.log(`  ${numeIntrare}: ${randuri.length} pulsiști`);
+  console.log(
+    `  ${numeIntrare}: ${randuri.length} ${randuri.length === 1 ? "pulsist" : "pulsiști"}`,
+  );
   console.log(`  Scris în: ${numeIesire}`);
   console.log("");
   for (const [cheie, cati] of [...peClase].sort()) {

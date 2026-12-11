@@ -74,6 +74,18 @@ npm run formular -- "C:\Users\hacfi\Downloads\PULS 2026-2027 (Responses) (2).xls
 - Cine era în exportul vechi e sărit după nume (fără diacritice, fără
   majuscule). Cine a completat de două ori apare separat, la „Au mai completat
   o dată" - uită-te ce a schimbat și spune-i utilizatorului.
+- **Dă-i și exportul aplicației**, cu `--din-aplicatie "<puls-grupe-...xlsx>"`
+  sau `"<puls-pulsisti-...xlsx>"`. Formularul rămâne deschis și unii îl
+  completează după ce au fost deja puși pe o fișă; convertorul îi scoate din
+  fișierul de import și-i pune în raport, la „Sunt deja în aplicație". Îi
+  găsește și când numele e scris puțin altfel („Darian Stirbu" pe fișă,
+  „Darian Nathanael Stirbu" în formular) - importul, care potrivește numele
+  literă cu literă, ar fi scris omul a doua oară. Pentru ei raportul spune ce
+  a venit altfel în formular decât e pe fișă (de obicei biserica), ca să le
+  completeze de mână.
+  Dacă utilizatorul nu ți-a dat exportul aplicației, caută cel mai nou
+  `puls-pulsisti-*.xlsx` sau `puls-grupe-*.xlsx` din Downloads; dacă e vechi
+  de câteva săptămâni, cere-i unul proaspăt (Administrare · Export).
 
 ## 3. Citește raportul și repară convertorul unde greșește
 
@@ -154,3 +166,4 @@ e deja în aplicație.
 | 20 oct. 2026 | `PULS 2026-2027 V2 (Responses).xlsx` (formular nou) | `(Responses) (5).xlsx` | 1 | 1 |
 | 24 oct. 2026 | `PULS 2026-2027 (Responses) (6).xlsx` (tot formularul vechi) | `(Responses) (5).xlsx` | 94 | 9 |
 | 28 oct. 2026 | `PULS 2026-2027 (Responses) (8).xlsx` (V2 (1) - nimic nou) | `(Responses) (6).xlsx` | 96 | 2, amândouă deja musafiri goi în app |
+| 11 dec. 2026 | `PULS 2026-2027 (Responses) (9).xlsx` | `(Responses) (8).xlsx` + `puls-grupe-2026-12-11.xlsx` | 99 | 1 (ceilalți 2 erau deja pe fișe) |
