@@ -166,6 +166,7 @@ const schemaIntrebare = z.object({
     .record(schemaVarianta, z.number().int().min(1).max(5000))
     .refine((l) => Object.keys(l).length <= LIMITE.variante)
     .optional(),
+  seRedeschide: z.boolean().optional(),
   apoi: schemaTinta.optional(),
   telefonMusafir: z.boolean().optional(),
 });

@@ -110,25 +110,88 @@ export function cuGrupele(
   );
 }
 
-/** Câte locuri mai are fiecare variantă limitată: întrebare -> variantă -> câte. */
-export type LocuriPeVariante = Record<string, Record<string, number>>;
+/* ------------------------------------------------------- variante cu locuri */
 
-export function locuriPeVariante(
+/** Câți au ales fiecare variantă limitată: întrebare -> variantă -> câți. */
+export type LuatePeVariante = Record<string, Record<string, number>>;
+
+export const areLimite = (i: Intrebare) => Object.keys(i.limite ?? {}).length > 0;
+
+/** Variantele dintr-un răspuns, oricare ar fi felul întrebării. */
+export const varianteleAlese = (v: Valoare | undefined): string[] =>
+  Array.isArray(v) ? v : typeof v === "string" && v ? [v] : [];
+
+export function luatePeVariante(
   intrebari: Intrebare[],
-  /** Răspunsurile celorlalți, fără cel care se modifică acum. */
   raspunsuri: Valori[],
-): LocuriPeVariante {
-  const ramase: LocuriPeVariante = {};
-  for (const i of intrebari) {
-    if (!i.limite || Object.keys(i.limite).length === 0) continue;
-    ramase[i.id] = {};
-    for (const [varianta, limita] of Object.entries(i.limite)) {
-      const luate = raspunsuri.filter((v) => {
-        const ales = v[i.id];
-        return Array.isArray(ales) ? ales.includes(varianta) : ales === varianta;
-      }).length;
-      ramase[i.id][varianta] = Math.max(0, limita - luate);
-    }
-  }
-  return ramase;
+): LuatePeVariante {
+  return Object.fromEntries(
+    intrebari.filter(areLimite).map((i) => {
+      const alese = raspunsuri.map((v) => varianteleAlese(v[i.id]));
+      return [
+        i.id,
+        Object.fromEntries(
+          Object.keys(i.limite!).map((v) => [v, alese.filter((a) => a.includes(v)).length]),
+        ),
+      ];
+    }),
+  );
+}
+
+/**
+ * Câte locuri mai sunt la fiecare variantă limitată, pentru cel de aici.
+ *
+ * Cu `seRedeschide`, când s-au umplut toate, fiecare mai primește câte un loc,
+ * apoi încă unul, și tot așa: cine vine peste socoteală tot are ce alege, iar
+ * mâncarea rămâne echilibrată.
+ *
+ * `alMeu` e ce alesese deja cine își modifică răspunsul. Nu se pune la
+ * socoteală, iar varianta lui rămâne a lui, chiar dacă limita a scăzut.
+ */
+export function locuriLaVariante(
+  i: Intrebare,
+  luate: LuatePeVariante,
+  alMeu?: Valoare,
+): Record<string, number> | undefined {
+  if (!areLimite(i)) return undefined;
+  const ale = varianteleAlese(alMeu);
+  const libere = Object.entries(i.limite!).map(([v, limita]): [string, number] => [
+    v,
+    limita - Math.max(0, (luate[i.id]?.[v] ?? 0) - (ale.includes(v) ? 1 : 0)),
+  ]);
+  const inPlus = i.seRedeschide
+    ? Math.max(0, 1 - Math.max(...libere.map(([, cate]) => cate)))
+    : 0;
+  return Object.fromEntries(
+    libere.map(([v, cate]) => [v, Math.max(ale.includes(v) ? 1 : 0, cate + inPlus)]),
+  );
+}
+
+/** Toate variantele s-au ocupat și nu se poate scrie altceva. */
+export function nimicDeAles(
+  i: Intrebare,
+  ramase: Record<string, number> | undefined,
+): boolean {
+  return (
+    ramase !== undefined &&
+    !i.cuAlta &&
+    i.variante.length > 0 &&
+    i.variante.every((v) => ramase[v] === 0)
+  );
+}
+
+/**
+ * O întrebare la care nu mai e nimic de ales nu mai e obligatorie: altfel n-ar
+ * mai putea trimite nimeni formularul.
+ */
+export function faraCereriImposibile(
+  intrebari: Intrebare[],
+  luate: LuatePeVariante,
+  aleMele: Valori = {},
+): Intrebare[] {
+  return intrebari.map((i) =>
+    i.obligatorie && nimicDeAles(i, locuriLaVariante(i, luate, aleMele[i.id]))
+      ? { ...i, obligatorie: false }
+      : i,
+  );
 }

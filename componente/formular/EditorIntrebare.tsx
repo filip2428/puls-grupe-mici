@@ -660,6 +660,24 @@ function Variante({
         bifat={i.cuLimite}
         onSchimba={(cuLimite) => onSchimba({ cuLimite })}
       />
+      {i.cuLimite && (
+        <label className="mt-1 block">
+          <span className="eticheta">Când s-au umplut toate</span>
+          <select
+            className="camp"
+            value={i.seRedeschide ? "da" : "nu"}
+            onChange={(e) => onSchimba({ seRedeschide: e.target.value === "da" })}
+          >
+            <option value="nu">Rămân închise</option>
+            <option value="da">Se redeschid cu câte 1 loc</option>
+          </select>
+          <span className="mt-1 block text-sm text-cenusiu">
+            {i.seRedeschide
+              ? "Fiecare variantă mai primește un loc, apoi încă unul, ca toți să aibă ce alege și să rămână echilibrat."
+              : "Omul poate trimite formularul și fără să aleagă, chiar dacă întrebarea e obligatorie."}
+          </span>
+        </label>
+      )}
     </fieldset>
   );
 }

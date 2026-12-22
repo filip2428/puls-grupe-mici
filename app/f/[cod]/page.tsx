@@ -11,7 +11,7 @@ import {
   formularulDupaCod,
   grupelePublice,
   intrebarileLui,
-  locurileVariantelor,
+  alegerileCuLimita,
   raspunsurileTelefonului,
 } from "@/lib/interogari/formulare";
 
@@ -57,11 +57,11 @@ export default async function PaginaFormularPublic({ params }: PageProps<"/f/[co
 
   const cereGrupele = intrebari.some((i) => i.tip === "cine" || i.tip === "grupa");
 
-  const [grupe, aleMele, ocupate, ramase] = await Promise.all([
+  const [grupe, aleMele, ocupate, luate] = await Promise.all([
     !inchis && cereGrupele ? grupelePublice() : [],
     amprenta ? raspunsurileTelefonului(f.id, amprenta) : [],
     f.locuri !== null ? catePersoane(f.id) : 0,
-    inchis ? undefined : locurileVariantelor(f.id, intrebari),
+    inchis ? {} : alegerileCuLimita(f.id, intrebari),
   ]);
 
   return (
@@ -82,7 +82,7 @@ export default async function PaginaFormularPublic({ params }: PageProps<"/f/[co
           mesajInchis: f.mesajInchis ?? "",
           butonText: f.butonText ?? "",
           butonLink: f.butonLink ?? "",
-          ramase,
+          luate,
         }}
         grupe={grupe}
         aleMele={aleMele}

@@ -366,5 +366,7 @@ function feluriCuLocuri(variante: string[], locuri: number) {
   return {
     variante,
     limite: Object.fromEntries(variante.map((v) => [v, locuri])),
+    // Câte familii vin nu se știe dinainte; niciuna nu rămâne fără ce alege.
+    seRedeschide: true,
   };
 }

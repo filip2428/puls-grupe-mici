@@ -64,6 +64,11 @@ export type Intrebare = {
   salturi?: Record<string, string>;
   /** La „una", „mai_multe" și „lista": câți pot alege o variantă. */
   limite?: Record<string, number>;
+  /**
+   * Când s-au umplut toate variantele cu limită, se redeschide câte un loc la
+   * fiecare (ce mâncare aduce fiecare familie). Lipsă = rămân închise.
+   */
+  seRedeschide?: boolean;
   /** La „pagina": ce urmează după ea. Lipsă = pagina următoare. */
   apoi?: string;
   /** La „cine": cine nu e pe listă trebuie să lase telefonul unui părinte. */

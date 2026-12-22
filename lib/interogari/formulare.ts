@@ -16,13 +16,18 @@ import {
   raspunsuri,
   type Formular,
 } from "@/lib/db/schema";
-import { locuriPeVariante, type LocuriPeVariante } from "@/lib/formulare/pagini";
+import {
+  areLimite,
+  locuriLaVariante,
+  luatePeVariante,
+  varianteleAlese,
+  type LuatePeVariante,
+} from "@/lib/formulare/pagini";
 import {
   citesteIntrebari,
   citesteValori,
   type Intrebare,
   type RaspunsTrimis,
-  type Valoare,
   type Valori,
 } from "@/lib/formulare/tipuri";
 import { momentulAcum } from "@/lib/util/date";
@@ -121,22 +126,20 @@ export async function oameniiPublici(grupaId: number): Promise<PersoanaPublica[]
   });
 }
 
-const areLimite = (i: Intrebare) => Object.keys(i.limite ?? {}).length > 0;
-
 /**
- * Câte locuri mai sunt la variantele cu limită, după toate răspunsurile primite.
+ * Câți au ales fiecare variantă cu limită, din toate răspunsurile primite.
  * La un formular fără limite nu citește nimic.
  */
-export async function locurileVariantelor(
+export async function alegerileCuLimita(
   formularId: number,
   intrebari: Intrebare[],
-): Promise<LocuriPeVariante | undefined> {
-  if (!intrebari.some(areLimite)) return undefined;
+): Promise<LuatePeVariante> {
+  if (!intrebari.some(areLimite)) return {};
   const toate = await db
     .select({ valori: raspunsuri.valori })
     .from(raspunsuri)
     .where(eq(raspunsuri.formularId, formularId));
-  return locuriPeVariante(intrebari, toate.map((r) => citesteValori(r.valori)));
+  return luatePeVariante(intrebari, toate.map((r) => citesteValori(r.valori)));
 }
 
 /** Când a trimis cineva răspunsul la un formular, dacă l-a trimis. */
@@ -231,10 +234,6 @@ export async function raspunsurileTelefonului(
 
 const cheiaPulsistului = (membruId: number) => `m:${membruId}`;
 const cheiaNumelui = (nume: string) => `n:${cuvinteleNumelui(nume).join(" ")}`;
-
-/** Ce s-a ales, ca listă, și la „una", și la „mai multe". */
-const variantele = (v: Valoare | undefined): string[] =>
-  Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
 
 export type RezultatSalvare =
   | { fel: "salvat" }
@@ -381,19 +380,14 @@ export async function salveazaRaspunsul(optiuni: {
         .select({ id: raspunsuri.id, valori: raspunsuri.valori })
         .from(raspunsuri)
         .where(eq(raspunsuri.formularId, f.id));
-      const aleCui = (alMeu: boolean) =>
-        toate
-          .filter((r) => (r.id === raspunsId) === alMeu)
-          .map((r) => citesteValori(r.valori));
-      const ramase = locuriPeVariante(cuLimita, aleCui(false));
-      const [aleMele = {}] = aleCui(true);
+      const valori = toate.map((r) => ({ id: r.id, v: citesteValori(r.valori) }));
+      const luate = luatePeVariante(cuLimita, valori.map((r) => r.v));
+      const aleMele = valori.find((r) => r.id === raspunsId)?.v ?? {};
       const pline = cuLimita.filter((i) => {
-        const aveam = variantele(aleMele[i.id]);
-        return variantele(curat.valori[i.id]).some(
-          // Varianta pe care o avea deja rămâne a lui, chiar dacă e plină.
-          (v) =>
-            Object.hasOwn(ramase[i.id], v) && ramase[i.id][v] === 0 && !aveam.includes(v),
+        const ramase = new Map(
+          Object.entries(locuriLaVariante(i, luate, aleMele[i.id]) ?? {}),
         );
+        return varianteleAlese(curat.valori[i.id]).some((v) => ramase.get(v) === 0);
       });
       if (pline.length > 0) {
         return { fel: "variante-pline", intrebari: pline.map((i) => i.id) };

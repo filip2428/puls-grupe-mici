@@ -356,6 +356,9 @@ prin care omul n-a trecut nu i se cer și nu se salvează.
 
 **Variante care se termină.** La „Ce categorie de mâncare aduceți?" fiecare
 variantă poate avea un număr de locuri; când se umple, nu mai poate fi aleasă.
+Când s-au umplut toate, se redeschide câte un loc la fiecare (așa e la mâncare:
+rămâne echilibrat și nimeni nu e blocat) sau rămân închise, iar formularul se
+poate trimite fără să alegi.
 
 **Fără nume.** Întrebarea *Grupa mică, fără nume* întreabă doar din ce grupă ești,
 pentru păreri sincere. Atunci „o singură dată" merge după telefon.

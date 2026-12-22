@@ -10,7 +10,13 @@ import {
 import { ipulCererii, sesiuneCurenta } from "@/lib/auth/sesiune";
 import type { Formular } from "@/lib/db/schema";
 import { amprentaSauNoua, amprentaTelefonului } from "@/lib/formulare/telefon";
-import { cuGrupele, type LocuriPeVariante } from "@/lib/formulare/pagini";
+import {
+  cuGrupele,
+  faraCereriImposibile,
+  locuriLaVariante,
+  nimicDeAles,
+  type LuatePeVariante,
+} from "@/lib/formulare/pagini";
 import { LIMITE, type Valori } from "@/lib/formulare/tipuri";
 import { verificaRaspunsul, type Erori } from "@/lib/formulare/verificare";
 import {
@@ -19,7 +25,7 @@ import {
   formularulDupaCod,
   grupelePublice,
   intrebarileLui,
-  locurileVariantelor,
+  alegerileCuLimita,
   oameniiPublici,
   raspunsurileTelefonului,
   salveazaRaspunsul,
@@ -121,8 +127,8 @@ const schemaRaspuns = z.object({
 });
 
 export type RezultatTrimitere =
-  | { reusit: true; aleMele: RaspunsPropriu[]; ramase?: LocuriPeVariante }
-  | { reusit: false; eroare: string; erori?: Erori; ramase?: LocuriPeVariante };
+  | { reusit: true; aleMele: RaspunsPropriu[]; luate: LuatePeVariante }
+  | { reusit: false; eroare: string; erori?: Erori; luate?: LuatePeVariante };
 
 const GRESIT = "N-am putut salva răspunsul. Mai încearcă o dată.";
 
@@ -152,9 +158,17 @@ export async function trimiteRaspunsul(
   const intrebari = scrise.some((i) => i.tip === "grupa")
     ? cuGrupele(scrise, await grupelePublice())
     : scrise;
-  const { curat, erori } = verificaRaspunsul(intrebari, citit.data);
+  let { curat, erori } = verificaRaspunsul(intrebari, citit.data);
   if (Object.keys(erori).length > 0) {
-    return { reusit: false, eroare: "Mai e ceva de completat.", erori };
+    // Poate n-a ales fiindcă n-a mai avut ce: atunci întrebarea nu se cere.
+    const luate = await alegerileCuLimita(f.id, intrebari);
+    ({ curat, erori } = verificaRaspunsul(
+      faraCereriImposibile(intrebari, luate),
+      citit.data,
+    ));
+    if (Object.keys(erori).length > 0) {
+      return { reusit: false, eroare: "Mai e ceva de completat.", erori, luate };
+    }
   }
 
   const cheieIp = cheieAnonima("formular", await ipulCererii());
@@ -207,7 +221,7 @@ export async function trimiteRaspunsul(
       return {
         reusit: true,
         aleMele: await raspunsurileTelefonului(f.id, amprenta),
-        ramase: await locurileVariantelor(f.id, intrebari),
+        luate: await alegerileCuLimita(f.id, intrebari),
       };
     case "deja":
       return {
@@ -226,15 +240,21 @@ export async function trimiteRaspunsul(
               ? "A mai rămas un singur loc."
               : `Au mai rămas doar ${rezultat.ramase} locuri.`,
       };
-    case "variante-pline":
+    case "variante-pline": {
+      const luate = await alegerileCuLimita(f.id, intrebari);
+      const deCe = (id: string) => {
+        const i = intrebari.find((x) => x.id === id);
+        return i && nimicDeAles(i, locuriLaVariante(i, luate))
+          ? "S-au ocupat toate între timp. Poți trimite fără să alegi."
+          : "S-a completat între timp. Alege altceva.";
+      };
       return {
         reusit: false,
         eroare: "Ce ai ales s-a completat între timp.",
-        erori: Object.fromEntries(
-          rezultat.intrebari.map((id) => [id, "S-a completat între timp. Alege altceva."]),
-        ),
-        ramase: await locurileVariantelor(f.id, intrebari),
+        erori: Object.fromEntries(rezultat.intrebari.map((id) => [id, deCe(id)])),
+        luate,
       };
+    }
     case "persoana-disparuta":
       return {
         reusit: false,

@@ -133,6 +133,7 @@ export function dinLucru(lista: IntrebareInLucru[]): Intrebare[] {
       capatMare: nota ? i.capatMare.trim() : "",
       ...(salturi && { salturi }),
       ...(limite && { limite }),
+      ...(limite && i.seRedeschide && { seRedeschide: true }),
       ...(apoi && { apoi }),
       ...(i.tip === "cine" && i.telefonMusafir && { telefonMusafir: true }),
     };

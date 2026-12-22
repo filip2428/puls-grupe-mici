@@ -13,10 +13,12 @@ import { paginiRamase } from "@/lib/formulare/numarPagini";
 import {
   cuGrupele,
   drumul,
-  locuriPeVariante,
+  faraCereriImposibile,
+  locuriLaVariante,
+  nimicDeAles,
   paginaUrmatoare,
   paginileLui,
-  type LocuriPeVariante,
+  type LuatePeVariante,
 } from "@/lib/formulare/pagini";
 import {
   LIMITE,
@@ -48,8 +50,8 @@ export type FormularDeCompletat = {
   mesajInchis: string;
   butonText: string;
   butonLink: string;
-  /** Câte locuri mai sunt la variantele cu limită. Lipsă în previzualizare. */
-  ramase?: LocuriPeVariante;
+  /** Câți au ales fiecare variantă cu limită. Lipsă în previzualizare. */
+  luate?: LuatePeVariante;
 };
 
 type Schita = { persoane: OmAles[]; insotitori: InsotitorTrimis[]; valori: Valori };
@@ -105,7 +107,7 @@ export function FormularPublic({
   const [capcana, setCapcana] = useState("");
   /** Paginile prin care a trecut, cu cea de acum la coadă; „Înapoi" merge pe ele. */
   const [trecute, setTrecute] = useState<number[]>([0]);
-  const [ramaseNoi, setRamaseNoi] = useState<LocuriPeVariante | undefined>();
+  const [luate, setLuate] = useState<LuatePeVariante>(f.luate ?? {});
   /** Unde se duce ecranul: la o întrebare greșită sau (null) la titlu. */
   const [mutare, setMutare] = useState<{ intrebare: string | null } | null>(null);
   const mutatLa = useRef(-Infinity);
@@ -136,7 +138,11 @@ export function FormularPublic({
   const seCompleteaza =
     ecran.la === "completare" && (ecran.raspunsId !== null || (!inchis && !plin));
 
-  const intrebari = cuGrupele(f.intrebari, grupe);
+  const alMeu =
+    ecran.la === "completare" && ecran.raspunsId !== null
+      ? aleMele.find((r) => r.id === ecran.raspunsId)?.valori
+      : undefined;
+  const intrebari = faraCereriImposibile(cuGrupele(f.intrebari, grupe), luate, alMeu);
   const pagini = paginileLui(intrebari);
   const nr = Math.min(trecute[trecute.length - 1], pagini.length - 1);
   const pagina = pagini[nr];
@@ -144,28 +150,6 @@ export function FormularPublic({
   const urmatoarea = paginaUrmatoare(pagini, nr, curate);
   const maiSunt = paginiRamase(pagini, nr, curate);
   const totalPagini = trecute.length + maiSunt.maxim;
-
-  /*
-    Locurile rămase, socotite pentru cel de aici: varianta pe care o are deja
-    într-un răspuns trimis e a lui, deci pentru el mai e un loc.
-  */
-  const alMeu =
-    ecran.la === "completare" && ecran.raspunsId !== null
-      ? aleMele.find((r) => r.id === ecran.raspunsId)?.valori
-      : undefined;
-  function pentruMine(
-    ramase: LocuriPeVariante,
-    intrebareId: string,
-  ): Record<string, number> | undefined {
-    const ale = ramase[intrebareId];
-    const luat = alMeu?.[intrebareId];
-    if (!ale || luat === undefined) return ale;
-    const luate = Array.isArray(luat) ? luat : [luat];
-    return Object.fromEntries(
-      Object.entries(ale).map(([v, cate]) => [v, luate.includes(v) ? cate + 1 : cate]),
-    );
-  }
-  const ramase = ramaseNoi ?? f.ramase ?? locuriPeVariante(intrebari, []);
 
   function arataEcranul(nou: Ecran) {
     setEcran(nou);
@@ -272,7 +256,7 @@ export function FormularPublic({
     startTrimitere(async () => {
       try {
         const r = await trimiteRaspunsul(f.cod, raspunsId, verificat.curat, capcana);
-        if (r.ramase) setRamaseNoi(r.ramase);
+        if (r.luate) setLuate(r.luate);
         if (r.reusit) {
           setAleMele(r.aleMele);
           arataEcranul({ la: "trimis", nume });
@@ -283,7 +267,8 @@ export function FormularPublic({
 
         let valori = schita.valori;
         for (const id of Object.keys(r.erori)) {
-          const libere = r.ramase && pentruMine(r.ramase, id);
+          const i = intrebari.find((x) => x.id === id);
+          const libere = i && r.luate && locuriLaVariante(i, r.luate, alMeu?.[id]);
           if (libere) valori = { ...valori, [id]: faraPline(valori[id], libere) };
         }
         setSchita((s) => ({ ...s, valori }));
@@ -560,7 +545,7 @@ export function FormularPublic({
                               valoare={schita.valori[i.id]}
                               idTitlu={`titlu-${i.id}`}
                               idEroare={erori[i.id] ? `eroare-${i.id}` : undefined}
-                              ramase={pentruMine(ramase, i.id)}
+                              ramase={locuriLaVariante(i, luate, alMeu?.[i.id])}
                               onSchimba={(v) =>
                                 schimba(
                                   { valori: { ...schita.valori, [i.id]: v } },
@@ -570,6 +555,12 @@ export function FormularPublic({
                             />
                           )}
                         </div>
+                        {!erori[i.id] &&
+                          nimicDeAles(i, locuriLaVariante(i, luate, alMeu?.[i.id])) && (
+                            <p className="mt-2 text-sm font-bold">
+                              S-au ocupat toate. Poți merge mai departe fără să alegi.
+                            </p>
+                          )}
                         {erori[i.id] && (
                           <p
                             id={`eroare-${i.id}`}
