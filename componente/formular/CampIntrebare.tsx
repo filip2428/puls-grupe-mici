@@ -3,7 +3,12 @@
 import { useState } from "react";
 
 import { CampData } from "@/componente/CampData";
-import { LIMITE, type Intrebare, type Valoare } from "@/lib/formulare/tipuri";
+import {
+  LIMITE,
+  type CampFisa,
+  type Intrebare,
+  type Valoare,
+} from "@/lib/formulare/tipuri";
 
 /** Rândul apăsabil al unei variante: tot rândul, nu doar cerculețul. */
 const RAND =
@@ -19,6 +24,14 @@ function cateMaiSunt(ramase: number | undefined): string {
   if (ramase === 0) return "s-a completat";
   return ramase === 1 ? "a mai rămas 1" : `au mai rămas ${ramase}`;
 }
+
+/** Ce poate completa singur telefonul: doar datele părintelui care îl ține în mână. */
+const DE_LA_TELEFON: Partial<Record<CampFisa, string>> = {
+  p1Nume: "family-name",
+  p1Prenume: "given-name",
+  p1Telefon: "tel",
+  p1Email: "email",
+};
 
 /** Câmpul potrivit pentru o întrebare obișnuită. */
 export function CampIntrebare({
@@ -56,6 +69,8 @@ export function CampIntrebare({
     </button>
   );
   const text = typeof valoare === "string" ? valoare : "";
+  const completare = i.camp && (DE_LA_TELEFON[i.camp] ?? "off");
+  const email = i.camp?.endsWith("Email");
 
   switch (i.tip) {
     case "text":
@@ -63,6 +78,10 @@ export function CampIntrebare({
         <input
           {...comune}
           className="camp"
+          type={email ? "email" : "text"}
+          inputMode={email ? "email" : undefined}
+          autoCapitalize={email ? "none" : i.camp ? "words" : undefined}
+          autoComplete={completare}
           value={text}
           maxLength={LIMITE.textScurt}
           onChange={(e) => onSchimba(e.target.value)}
@@ -86,7 +105,7 @@ export function CampIntrebare({
           className="camp"
           type="tel"
           inputMode="tel"
-          autoComplete="tel"
+          autoComplete={completare ?? "tel"}
           placeholder="0722 123 456"
           value={text}
           maxLength={20}

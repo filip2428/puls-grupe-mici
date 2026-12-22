@@ -3,12 +3,13 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { trimiteRaspunsul } from "@/app/f/[cod]/actions";
+import { amDeschisInvitatia, trimiteRaspunsul } from "@/app/f/[cod]/actions";
 import logo from "@/componente/brand/logo.svg";
 import { CampIntrebare } from "@/componente/formular/CampIntrebare";
 import { CineEsti, type OmAles } from "@/componente/formular/CineEsti";
 import { Steluta, TextFormular } from "@/componente/formular/TextFormular";
 import { Icoana } from "@/componente/Icoane";
+import { esteInscriere } from "@/lib/formulare/inscriere";
 import { paginiRamase } from "@/lib/formulare/numarPagini";
 import {
   cuGrupele,
@@ -61,7 +62,8 @@ const GOL: Schita = { persoane: [], insotitori: [], valori: {} };
 type Ecran =
   /** `raspunsId` = modifică un răspuns trimis; null = unul nou. */
   | { la: "completare"; raspunsId: number | null }
-  | { la: "trimis"; nume: string[] }
+  /** `raspunsId` lipsește în previzualizare. */
+  | { la: "trimis"; nume: string[]; raspunsId: number | null }
   /** S-a trimis deja de pe telefonul ăsta. */
   | { la: "dinainte" };
 
@@ -134,6 +136,8 @@ export function FormularPublic({
   }, [mutare]);
 
   const areCine = f.intrebari.some((i) => i.tip === "cine");
+  /** Înscrierea la Puls: o completează părintele, câte una de copil. */
+  const inscriere = esteInscriere(f.intrebari);
   const plin = locuriRamase === 0;
   const seCompleteaza =
     ecran.la === "completare" && (ecran.raspunsId !== null || (!inchis && !plin));
@@ -170,6 +174,20 @@ export function FormularPublic({
         : GOL,
     );
     arataEcranul({ la: "completare", raspunsId: raspuns?.id ?? null });
+  }
+
+  /** Pentru al doilea copil rămân scrise datele părinților. */
+  function inscrieAltCopil(dupa: Valori) {
+    const aleParintilor = paginileLui(f.intrebari)
+      .filter((p) => p.intrebari.some((i) => /^p\d/.test(i.camp ?? "")))
+      .flatMap((p) => p.intrebari.map((i) => i.id));
+    setSchita({
+      ...GOL,
+      valori: Object.fromEntries(
+        Object.entries(dupa).filter(([id]) => aleParintilor.includes(id)),
+      ),
+    });
+    arataEcranul({ la: "completare", raspunsId: null });
   }
 
   function schimba(peste: Partial<Schita>, intrebareId: string) {
@@ -249,7 +267,7 @@ export function FormularPublic({
       ...verificat.curat.insotitori.map((p) => p.nume),
     ];
     if (previzualizare) {
-      arataEcranul({ la: "trimis", nume });
+      arataEcranul({ la: "trimis", nume, raspunsId: null });
       return;
     }
 
@@ -259,7 +277,9 @@ export function FormularPublic({
         if (r.luate) setLuate(r.luate);
         if (r.reusit) {
           setAleMele(r.aleMele);
-          arataEcranul({ la: "trimis", nume });
+          // Cel nou e ultimul: vin în ordinea în care s-au trimis.
+          const id = raspunsId ?? r.aleMele[r.aleMele.length - 1]?.id ?? null;
+          arataEcranul({ la: "trimis", nume, raspunsId: id });
           return;
         }
         setEroare(r.eroare);
@@ -280,7 +300,9 @@ export function FormularPublic({
   }
 
   const numeleDin = (r: RaspunsPropriu) =>
-    [...r.persoane, ...r.insotitori].map((p) => p.nume).join(", ");
+    r.copil || [...r.persoane, ...r.insotitori].map((p) => p.nume).join(", ");
+  const abiaTrimis =
+    ecran.la === "trimis" ? aleMele.find((r) => r.id === ecran.raspunsId) : undefined;
 
   return (
     <div
@@ -308,6 +330,18 @@ export function FormularPublic({
                 Pe listă: <strong>{ecran.nume.join(", ")}</strong>.
               </p>
             )}
+            {abiaTrimis?.copil && (
+              <p className="mt-3 text-lg">
+                Înscriere pentru <strong>{abiaTrimis.copil}</strong>.
+              </p>
+            )}
+            {inscriere && previzualizare && (
+              <p className="card mt-6 bg-hartie p-4">
+                Aici apare butonul spre grupul de WhatsApp, după biserica scrisă de
+                părinte.
+              </p>
+            )}
+            {abiaTrimis && <Invitatie cod={f.cod} raspuns={abiaTrimis} />}
             {f.butonText && f.butonLink && (
               <a
                 href={f.butonLink}
@@ -337,6 +371,15 @@ export function FormularPublic({
                   onClick={() => incepe(null)}
                 >
                   Completează pentru altcineva
+                </button>
+              )}
+              {abiaTrimis && inscriere && !inchis && (
+                <button
+                  type="button"
+                  className="link decoration-maro"
+                  onClick={() => inscrieAltCopil(abiaTrimis.valori)}
+                >
+                  Înscrie încă un copil
                 </button>
               )}
             </div>
@@ -414,30 +457,37 @@ export function FormularPublic({
                 <h2 className="titlu-sectiune">Ai trimis deja răspunsul</h2>
                 <ul className="mt-3 flex flex-col divide-y divide-linie">
                   {aleMele.map((r) => (
-                    <li key={r.id} className="flex items-center gap-3 py-2">
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-bold">
-                          {numeleDin(r) || "Răspunsul tău"}
+                    <li key={r.id} className="py-2">
+                      <div className="flex items-center gap-3">
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold">
+                            {numeleDin(r) || "Răspunsul tău"}
+                          </span>
+                          <span className="block text-sm text-cenusiu">
+                            trimis pe {dataCuAn(dataDinMoment(r.creatLa))}
+                          </span>
                         </span>
-                        <span className="block text-sm text-cenusiu">
-                          trimis pe {dataCuAn(dataDinMoment(r.creatLa))}
-                        </span>
-                      </span>
-                      {!inchis && (
-                        <button type="button" className="link" onClick={() => incepe(r)}>
-                          Modifică
-                        </button>
-                      )}
+                        {!inchis && (
+                          <button type="button" className="link" onClick={() => incepe(r)}>
+                            Modifică
+                          </button>
+                        )}
+                      </div>
+                      <Invitatie cod={f.cod} raspuns={r} />
                     </li>
                   ))}
                 </ul>
-                {!inchis && !plin && areCine && (
+                {!inchis && !plin && (areCine || inscriere) && (
                   <button
                     type="button"
                     className="buton buton-secundar mt-3 w-full"
-                    onClick={() => incepe(null)}
+                    onClick={() =>
+                      inscriere
+                        ? inscrieAltCopil(aleMele[aleMele.length - 1].valori)
+                        : incepe(null)
+                    }
                   >
-                    Completează pentru altcineva
+                    {inscriere ? "Înscrie încă un copil" : "Completează pentru altcineva"}
                   </button>
                 )}
                 {inchis && (
@@ -636,6 +686,36 @@ export function FormularPublic({
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Butonul spre grupul părinților; apare doar la înscrierea la Puls. */
+function Invitatie({ cod, raspuns }: { cod: string; raspuns: RaspunsPropriu }) {
+  if (!raspuns.invitatie) return null;
+  const { link, altul } = raspuns.invitatie;
+  return (
+    <div className="mt-3 flex flex-col items-start gap-1">
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="buton buton-principal w-full sm:w-auto"
+        // Doar ca să știe coordonatorul că nu mai trebuie să-i scrie.
+        onClick={() => void amDeschisInvitatia(cod, raspuns.id).catch(() => {})}
+      >
+        Intrați în grupul părinților
+      </a>
+      {altul && (
+        <a
+          href={altul.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="link decoration-maro"
+        >
+          Trimiteți invitația și către {altul.nume}
+        </a>
+      )}
     </div>
   );
 }

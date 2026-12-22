@@ -7,7 +7,8 @@ import {
   type Valoare,
   type Valori,
 } from "@/lib/formulare/tipuri";
-import { dataNumerica, esteDataValida } from "@/lib/util/date";
+import { dataNumerica, esteDataValida, varsta } from "@/lib/util/date";
+import { emailValid } from "@/lib/util/email";
 
 /**
  * Verificarea unui răspuns, aceeași în telefon și pe server.
@@ -58,6 +59,9 @@ function verificaValoarea(
       if (!text) return lipsa;
       if (text.length > maxim) {
         return { valoare: null, eroare: `Scrie cel mult ${maxim} de caractere.` };
+      }
+      if (i.camp?.endsWith("Email") && !emailValid(text)) {
+        return { valoare: null, eroare: "Adresa nu pare întreagă. Ex. ana@exemplu.ro." };
       }
       return { valoare: text };
     }
@@ -112,9 +116,15 @@ function verificaValoarea(
     }
     case "data":
       if (typeof v !== "string" || !v) return lipsa;
-      return esteDataValida(v)
-        ? { valoare: v }
-        : { valoare: null, eroare: "Data nu e bună." };
+      if (!esteDataValida(v)) return { valoare: null, eroare: "Data nu e bună." };
+      if (i.camp === "copilNastere") {
+        // Greșeala obișnuită: anul de acum sau anul părintelui.
+        const ani = varsta(v);
+        if (ani === null || ani < 8 || ani > 20) {
+          return { valoare: null, eroare: "Verificați anul nașterii." };
+        }
+      }
+      return { valoare: v };
     case "telefon": {
       const text = typeof v === "string" ? v.trim() : "";
       if (!text) return lipsa;

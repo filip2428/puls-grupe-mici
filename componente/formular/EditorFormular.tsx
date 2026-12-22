@@ -19,6 +19,7 @@ import {
 import { PozaFormular } from "@/componente/formular/PozaFormular";
 import { useSalvareEditor } from "@/componente/formular/salvareEditor";
 import { Icoana } from "@/componente/Icoane";
+import { esteInscriere } from "@/lib/formulare/inscriere";
 import type { FormularDeEditat } from "@/lib/formulare/pregatire";
 import {
   LIMITE,
@@ -128,6 +129,7 @@ export function EditorFormular({
   const lista = f.intrebari;
   const areOameni = lista.some((i) => esteSpecial(i.tip));
   const areCine = lista.some((i) => i.tip === "cine");
+  const inscriere = esteInscriere(lista);
   const plin = lista.length >= LIMITE.intrebari;
   const cateSectiuni = sectiunile(lista).length + 1;
   const numeleGrupelor = grupe.map((g) => g.nume);
@@ -327,16 +329,18 @@ export function EditorFormular({
 
         <section className="card flex flex-col gap-3 p-4">
           <h2 className="titlu-sectiune">Reguli</h2>
-          <Bifa
-            text="O singură dată de persoană"
-            explicatie={
-              areCine
-                ? "Cine a trimis deja răspunsul nu-l mai poate trimite încă o dată. Îl poate modifica de pe telefonul lui."
-                : "Fără „Cine ești”, merge doar după telefon: un răspuns de pe fiecare."
-            }
-            bifat={f.unSingurRaspuns}
-            onSchimba={(unSingurRaspuns) => pune({ unSingurRaspuns })}
-          />
+          {!inscriere && (
+            <Bifa
+              text="O singură dată de persoană"
+              explicatie={
+                areCine
+                  ? "Cine a trimis deja răspunsul nu-l mai poate trimite încă o dată. Îl poate modifica de pe telefonul lui."
+                  : "Fără „Cine ești”, merge doar după telefon: un răspuns de pe fiecare."
+              }
+              bifat={f.unSingurRaspuns}
+              onSchimba={(unSingurRaspuns) => pune({ unSingurRaspuns })}
+            />
+          )}
           <Inchidere
             valoare={f.inchideLa}
             onSchimba={(inchideLa) => pune({ inchideLa })}
@@ -387,6 +391,29 @@ export function EditorFormular({
           )}
         </section>
 
+        {inscriere && (
+          <section className="card flex flex-col gap-3 p-4">
+            <div>
+              <h2 className="titlu-sectiune">Grupurile de WhatsApp</h2>
+              <p className="mt-0.5 text-sm text-cenusiu">
+                După ce trimite, părintele vede butonul spre un singur grup, după
+                biserica scrisă de el. În WhatsApp, linkul e la informațiile
+                grupului, „Invită prin link”.
+              </p>
+            </div>
+            <LinkGrup
+              eticheta="Părinții din Harvest"
+              valoare={f.grupHarvest}
+              onSchimba={(grupHarvest) => pune({ grupHarvest })}
+            />
+            <LinkGrup
+              eticheta="Părinții din afară"
+              valoare={f.grupAltii}
+              onSchimba={(grupAltii) => pune({ grupAltii })}
+            />
+          </section>
+        )}
+
         <section className="card flex flex-col gap-3 p-4">
           <h2 className="titlu-sectiune">După ce trimite</h2>
           <label>
@@ -399,30 +426,35 @@ export function EditorFormular({
               onChange={(e) => pune({ mesajFinal: e.target.value })}
             />
           </label>
-          <label>
-            <span className="eticheta">Un buton (opțional)</span>
-            <input
-              className="camp"
-              value={f.butonText}
-              maxLength={60}
-              placeholder="Intră în grupul de WhatsApp"
-              onChange={(e) => pune({ butonText: e.target.value })}
-            />
-          </label>
-          <label>
-            <span className="eticheta">Unde duce butonul</span>
-            <input
-              className="camp"
-              type="url"
-              inputMode="url"
-              autoCapitalize="none"
-              autoCorrect="off"
-              value={f.butonLink}
-              maxLength={500}
-              placeholder="https://chat.whatsapp.com/..."
-              onChange={(e) => pune({ butonLink: e.target.value })}
-            />
-          </label>
+          {/* La înscriere, butonul e cel spre grup; al doilea doar ar încurca. */}
+          {(!inscriere || f.butonText || f.butonLink) && (
+            <>
+              <label>
+                <span className="eticheta">Un buton (opțional)</span>
+                <input
+                  className="camp"
+                  value={f.butonText}
+                  maxLength={60}
+                  placeholder="Intră în grupul de WhatsApp"
+                  onChange={(e) => pune({ butonText: e.target.value })}
+                />
+              </label>
+              <label>
+                <span className="eticheta">Unde duce butonul</span>
+                <input
+                  className="camp"
+                  type="url"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  value={f.butonLink}
+                  maxLength={500}
+                  placeholder="https://chat.whatsapp.com/..."
+                  onChange={(e) => pune({ butonLink: e.target.value })}
+                />
+              </label>
+            </>
+          )}
           <label>
             <span className="eticheta">Mesajul după ce se închide (opțional)</span>
             <textarea
@@ -487,6 +519,33 @@ export function EditorFormular({
         </Previzualizare>
       )}
     </>
+  );
+}
+
+function LinkGrup({
+  eticheta,
+  valoare,
+  onSchimba,
+}: {
+  eticheta: string;
+  valoare: string;
+  onSchimba: (valoare: string) => void;
+}) {
+  return (
+    <label>
+      <span className="eticheta">{eticheta}</span>
+      <input
+        className="camp"
+        type="url"
+        inputMode="url"
+        autoCapitalize="none"
+        autoCorrect="off"
+        value={valoare}
+        maxLength={500}
+        placeholder="https://chat.whatsapp.com/..."
+        onChange={(e) => onSchimba(e.target.value)}
+      />
+    </label>
   );
 }
 

@@ -396,6 +396,18 @@ om, nu pe familie, deci frații răspund fiecare. Răspunsul propriu se poate
 modifica de pe telefonul de pe care a plecat. De pe alt telefon nu, dar îi poți
 șterge răspunsul și îl trimite din nou.
 
+**Înscrierea la Puls.** Modelul *Înscrierea la Puls* are întrebările formularului
+Google, iar fiecare știe unde merge pe fișă (`camp`). O completează părintele, câte una
+de copil; la al doilea copil rămân scrise datele părinților. După ce trimite, vede
+butonul spre grupul de WhatsApp al părinților: unul pentru cei din Harvest, altul pentru
+ceilalți, după biserica scrisă de el. Linkurile se pun în editor și pleacă doar către
+cine a trimis o înscriere. La formular, coordonatorul vede *Înscrieri noi*: *Primește*
+face fișa, fără grupă, ca la import; dacă pare să fie deja în aplicație, alege ce se
+trece pe fișa lui. Sub ele stau părinții care n-au apăsat pe invitație, cu mesajul de
+WhatsApp gata scris. Dacă părintele schimbă ceva după ce ai primit-o, înscrierea apare
+din nou. Regulile de curățat nume și biserici sunt în `lib/util/inscriere-text.ts`,
+aceleași ca la convertorul pentru Google.
+
 **Ce se vede public.** Pagina formularului e singura care merge fără cod. Pe ea
 apar numele grupelor și, după ce alegi una, numele întregi ale celor din ea (două
 persoane cu nume asemănătoare trebuie să se poată deosebi) - nimic altceva de pe
@@ -550,7 +562,10 @@ dublezi pe nimeni - potrivirea se face după nume, oriunde ar fi omul acum) și 
 rânduri n-a putut citi, cu motivul. Abia după ce
 confirmi se scrie în baza de date.
 
-### Din formularul de înscriere
+### Din formularul Google de înscriere
+
+Înscrierile făcute prin formularul din aplicație n-au nevoie de pașii ăștia (vezi
+*Formularele*).
 
 Înscrierile se strâng pe un formular Google, iar răspunsurile de acolo n-au forma
 modelului: numele e rupt în două coloane, clasa scrie *Clasa a VIII-a*,
@@ -578,7 +593,7 @@ capăt sunt galbene, iar importul le ignoră.
 
 Sexul se ghicește din prenume, după o listă de nume, nu după cum se termină
 numele - *Iosua* și *Luca* ar strica regula. Prenumele care nu e în listă rămâne
-gol și ajunge în *De verificat*; lista se completează în `scripturi/formular.ts`,
+gol și ajunge în *De verificat*; lista se completează în `lib/util/inscriere-text.ts`,
 la fel și cea a bisericilor.
 
 ---

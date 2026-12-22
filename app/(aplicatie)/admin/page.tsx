@@ -8,6 +8,7 @@ import { cuVirgula } from "@/componente/statistici/Comune";
 import { GraficSeri } from "@/componente/statistici/GraficSeri";
 import { TitluSectiune } from "@/componente/TitluSectiune";
 import { ceruteAdmin } from "@/lib/auth/sesiune";
+import { inscrieriInAsteptare } from "@/lib/interogari/inscrieri";
 import { statisticiPuls } from "@/lib/interogari/puls";
 import { cautaPulsisti } from "@/lib/interogari/pulsisti";
 import { rezumatGrupe } from "@/lib/interogari/statistici";
@@ -22,11 +23,13 @@ const SERI_IN_GRAFIC = 10;
 export default async function PaginaAdmin() {
   await ceruteAdmin();
 
-  const [rezumate, puls, nerepartizati] = await Promise.all([
+  const [rezumate, puls, nerepartizati, inscrieri] = await Promise.all([
     rezumatGrupe(),
     statisticiPuls(anulBisericesc()),
     cautaPulsisti({ faraGrupa: true, activi: "toti" }),
+    inscrieriInAsteptare(),
   ]);
+  const inscrieriNoi = [...inscrieri.values()].reduce((s, c) => s + c, 0);
 
   const active = rezumate.filter((r) => r.activa);
   const totalPulsisti = active.reduce((s, r) => s + r.membriActivi, 0);
@@ -53,6 +56,30 @@ export default async function PaginaAdmin() {
           />
         </dl>
       </CapPagina>
+
+      {inscrieriNoi > 0 && (
+        <Link
+          href={
+            inscrieri.size === 1
+              ? `/admin/formulare/${[...inscrieri.keys()][0]}`
+              : "/admin/formulare"
+          }
+          className="card flex items-center gap-3 bg-turcoaz-pal p-4 text-sm"
+        >
+          <Icoana nume="foaie" marime={30} grosime={2} className="shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="titlu-sectiune block text-base">
+              {inscrieriNoi === 1
+                ? "O înscriere nouă la Puls"
+                : `${inscrieriNoi} înscrieri noi la Puls`}
+            </span>
+            <span className="mt-0.5 block text-xs text-maro/75">
+              Primește-le, ca să aibă fiecare fișa lui.
+            </span>
+          </span>
+          <Icoana nume="inainte" marime={20} className="shrink-0" />
+        </Link>
+      )}
 
       {nerepartizati.length > 0 && (
         <Link

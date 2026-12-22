@@ -102,6 +102,11 @@ export default async function PaginaFormulare({
                           : `făcut pe ${dataNumerica(dataDinMoment(f.creatLa))}`,
                         f.raspunsuri === 1 ? "un răspuns" : `${f.raspunsuri} răspunsuri`,
                         f.persoane > f.raspunsuri ? `${f.persoane} persoane` : "",
+                        f.inscrieriNoi === 1
+                          ? "o înscriere nouă"
+                          : f.inscrieriNoi > 1
+                            ? `${f.inscrieriNoi} înscrieri noi`
+                            : "",
                         f.deLamurit > 0 ? `${f.deLamurit} de lămurit` : "",
                       ]
                         .filter(Boolean)

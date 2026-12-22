@@ -25,17 +25,21 @@ import {
   formularDinModel,
   type Model,
 } from "@/lib/formulare/modele";
+import { esteInscriere } from "@/lib/formulare/inscriere";
 import { PRIMA_PAGINA } from "@/lib/formulare/pagini";
 import {
   ceMaiLipseste,
   linkCurat,
+  linkDeGrup,
   type FormularDeEditat,
 } from "@/lib/formulare/pregatire";
 import {
+  CAMPURI_FISA,
   LA_TRIMITERE,
   LIMITE,
   TIPURI,
   esteSpecial,
+  type CampFisa,
   type TipIntrebare,
 } from "@/lib/formulare/tipuri";
 import {
@@ -47,6 +51,13 @@ import {
   leagaPersoana,
   refaCheile,
 } from "@/lib/interogari/formulare";
+import {
+  noteazaInvitatia,
+  primesteCuFisaNoua,
+  primestePeFisa,
+  primesteToateSimple,
+  type RezultatPrimire,
+} from "@/lib/interogari/inscrieri";
 import { esteDataValida, momentulAcum } from "@/lib/util/date";
 import { acelasiNume } from "@/lib/util/text";
 
@@ -129,6 +140,8 @@ export async function copiazaFormularul(formularId: number) {
       mesajInchis: f.mesajInchis,
       butonText: f.butonText,
       butonLink: f.butonLink,
+      grupHarvest: f.grupHarvest,
+      grupAltii: f.grupAltii,
       prezentaDupaInscrieri: f.prezentaDupaInscrieri,
       creatDeId: admin.id,
     })
@@ -172,6 +185,7 @@ const schemaIntrebare = z.object({
   seRedeschide: z.boolean().optional(),
   apoi: schemaTinta.optional(),
   telefonMusafir: z.boolean().optional(),
+  camp: z.enum(Object.keys(CAMPURI_FISA) as [CampFisa, ...CampFisa[]]).optional(),
 });
 
 const schemaFormular = z.object({
@@ -193,6 +207,8 @@ const schemaFormular = z.object({
   mesajInchis: z.string().max(LIMITE.descriere),
   butonText: z.string().max(60),
   butonLink: z.string().max(500),
+  grupHarvest: z.string().max(500),
+  grupAltii: z.string().max(500),
   evenimentId: z.number().int().positive().nullable(),
   prezentaDupaInscrieri: z.boolean(),
 });
@@ -212,7 +228,8 @@ export async function salveazaFormularul(
 
   const ids = date.intrebari.map((i) => i.id);
   const speciale = date.intrebari.filter((i) => esteSpecial(i.tip)).map((i) => i.tip);
-  if (new Set(ids).size !== ids.length || new Set(speciale).size !== speciale.length) {
+  const campuri = date.intrebari.flatMap((i) => (i.camp ? [i.camp] : []));
+  if ([ids, speciale, campuri].some((l) => new Set<string>(l).size !== l.length)) {
     return { eroare: "O întrebare apare de două ori." };
   }
 
@@ -222,6 +239,15 @@ export async function salveazaFormularul(
 
   const link = linkCurat(date.butonLink);
   if (link === null) return { eroare: "Linkul butonului nu e bun." };
+  const grupHarvest = linkDeGrup(date.grupHarvest);
+  const grupAltii = linkDeGrup(date.grupAltii);
+  if (grupHarvest === null || grupAltii === null) {
+    return {
+      eroare: "Linkul grupului trebuie să fie o invitație: https://chat.whatsapp.com/...",
+    };
+  }
+  // Un părinte își înscrie toți copiii de pe același telefon.
+  const unSingurRaspuns = date.unSingurRaspuns && !esteInscriere(intrebari);
 
   if (f.stare === "deschis") {
     const [prima] = ceMaiLipseste({ ...date, intrebari });
@@ -242,19 +268,21 @@ export async function salveazaFormularul(
       descriere: date.descriere.trim() || null,
       imagineId: date.imagineId,
       intrebari: JSON.stringify(intrebari),
-      unSingurRaspuns: date.unSingurRaspuns,
+      unSingurRaspuns,
       inchideLa: date.inchideLa,
       locuri: date.locuri,
       mesajFinal: date.mesajFinal.trim() || null,
       mesajInchis: date.mesajInchis.trim() || null,
       butonText: date.butonText.trim() || null,
       butonLink: link || null,
+      grupHarvest: grupHarvest || null,
+      grupAltii: grupAltii || null,
       evenimentId: date.evenimentId,
       prezentaDupaInscrieri: date.prezentaDupaInscrieri,
     })
     .where(eq(formulare.id, f.id));
-  if (date.unSingurRaspuns !== f.unSingurRaspuns) {
-    await refaCheile(f.id, date.unSingurRaspuns);
+  if (unSingurRaspuns !== f.unSingurRaspuns) {
+    await refaCheile(f.id, unSingurRaspuns);
   }
   improspateaza();
   return { reusit: true };
@@ -269,6 +297,8 @@ function pentruVerificare(f: Formular): FormularDeEditat {
     mesajInchis: f.mesajInchis ?? "",
     butonText: f.butonText ?? "",
     butonLink: f.butonLink ?? "",
+    grupHarvest: f.grupHarvest ?? "",
+    grupAltii: f.grupAltii ?? "",
   };
 }
 
@@ -456,5 +486,64 @@ export async function lasaDoarNumele(persoanaId: number): Promise<StareFormular>
     .set({ lamurit: true })
     .where(eq(persoaneRaspuns.id, persoanaId));
   improspateaza();
+  return { reusit: true };
+}
+
+/* ------------------------------------------------- înscrierile la Puls */
+
+const DISPARUT = "Înscrierea s-a schimbat între timp. Reîncarcă pagina.";
+
+async function dupaPrimire(liderId: number, r: RezultatPrimire): Promise<StareFormular> {
+  if (r.fel === "disparut") return { eroare: DISPARUT };
+  if (r.fel === "deja") return { eroare: "A primit-o deja altcineva. Reîncarcă pagina." };
+  await scrieAudit(liderId, r.fisaNoua ? "membru:adaugat" : "membru:modificat", {
+    membruId: r.membruId,
+    nume: r.nume,
+    dinFormular: true,
+  });
+  // Fișa apare la Pulsiști, la Nerepartizați și la grupa ei.
+  revalidatePath("/", "layout");
+  return { reusit: true };
+}
+
+/** Face fișa din înscriere. */
+export async function primesteInscrierea(raspunsId: number): Promise<StareFormular> {
+  const admin = await ceruteAdmin();
+  if (!Number.isInteger(raspunsId)) return { eroare: DISPARUT };
+  return dupaPrimire(admin.id, await primesteCuFisaNoua(raspunsId));
+}
+
+/** E deja în aplicație: trece pe fișa lui doar ce a rămas bifat. */
+export async function actualizeazaFisa(
+  raspunsId: number,
+  membruId: number,
+  bifate: string[],
+): Promise<StareFormular> {
+  const admin = await ceruteAdmin();
+  const chei = z.array(z.string().max(30)).max(30).safeParse(bifate);
+  if (!Number.isInteger(raspunsId) || !Number.isInteger(membruId) || !chei.success) {
+    return { eroare: DISPARUT };
+  }
+  return dupaPrimire(admin.id, await primestePeFisa(raspunsId, membruId, chei.data));
+}
+
+/** Face fișe pentru toți cei la care nu e nimic de hotărât. */
+export async function primesteToate(formularId: number): Promise<StareFormular> {
+  const admin = await ceruteAdmin();
+  const f = await formularul(formularId);
+  if (!f) return { eroare: "Formularul a fost șters între timp." };
+  const cati = await primesteToateSimple(f);
+  await scrieAudit(admin.id, "pulsisti:primiti", { cati, formularId: f.id });
+  revalidatePath("/", "layout");
+  return { reusit: true };
+}
+
+/** I-a scris părintelui pe WhatsApp sau știe că e deja în grup. */
+export async function amInvitat(raspunsIds: number[]): Promise<StareFormular> {
+  await ceruteAdmin();
+  const ids = z.array(z.number().int().positive()).max(50).safeParse(raspunsIds);
+  if (!ids.success) return { eroare: DISPARUT };
+  await noteazaInvitatia(ids.data);
+  revalidatePath("/admin/formulare", "layout");
   return { reusit: true };
 }

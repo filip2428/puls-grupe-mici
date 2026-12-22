@@ -241,6 +241,8 @@ export async function stergeMembruDefinitiv(membruId: number) {
         await tx.delete(raspunsuri).where(inArray(raspunsuri.id, goale));
       }
     }
+    // Înscrierea la Puls are în ea toate datele lui și ale părinților.
+    await tx.delete(raspunsuri).where(eq(raspunsuri.membruId, membruId));
     await tx.delete(membri).where(eq(membri.id, membruId));
   });
 }

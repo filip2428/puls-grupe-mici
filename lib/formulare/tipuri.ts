@@ -28,6 +28,36 @@ export type TipIntrebare =
   /* De aici începe o pagină nouă, cu „Înainte" și „Înapoi". */
   | "pagina";
 
+/**
+ * Unde merge răspunsul pe fișa pulsistului. Doar la înscrierea la Puls; „p1" e
+ * părintele care completează, „p2" al doilea contact.
+ */
+export const CAMPURI_FISA = {
+  copilNume: "numele de familie",
+  copilPrenume: "prenumele",
+  copilSex: "băiat sau fată",
+  copilNastere: "data nașterii",
+  copilClasa: "clasa",
+  copilTelefon: "telefonul pulsistului",
+  copilEmail: "emailul pulsistului",
+  copilBiserica: "biserica",
+  acordImagine: "acordul pentru poze",
+  p1Nume: "numele părintelui",
+  p1Prenume: "prenumele părintelui",
+  p1Relatie: "cine e pentru pulsist",
+  p1Telefon: "telefonul părintelui",
+  p1Email: "emailul părintelui",
+  p1Biserica: "biserica și grupul de WhatsApp",
+  p2Nume: "numele celui de-al doilea contact",
+  p2Prenume: "prenumele celui de-al doilea contact",
+  p2Relatie: "cine e al doilea contact",
+  p2Telefon: "telefonul celui de-al doilea contact",
+  p2Email: "emailul celui de-al doilea contact",
+  p2Biserica: "biserica celui de-al doilea contact",
+} as const;
+
+export type CampFisa = keyof typeof CAMPURI_FISA;
+
 /** Unde se poate sări: la o pagină (id-ul ei) sau direct la trimitere. */
 export const LA_TRIMITERE = "trimite";
 
@@ -73,6 +103,8 @@ export type Intrebare = {
   apoi?: string;
   /** La „cine": cine nu e pe listă trebuie să lase telefonul unui părinte. */
   telefonMusafir?: boolean;
+  /** La înscrierea la Puls: unde merge răspunsul pe fișă. */
+  camp?: CampFisa;
 };
 
 /** Varianta de la „grupa" pentru cine nu e încă repartizat. */

@@ -46,6 +46,7 @@ const TEXTE: Record<string, string> = {
   "membru:trecut-la-musafiri": "a trecut un pulsist înapoi la musafiri",
   "musafir:adaugat": "a adăugat un musafir",
   "musafir:primit-in-grupa": "a primit un musafir în grupă",
+  "pulsisti:primiti": "a primit înscrierile noi la Puls",
   "pulsisti:importati": "a importat pulsiști dintr-un Excel",
   "lider:sters": "a șters definitiv un lider",
   "grupa:stearsa": "a șters definitiv o grupă",

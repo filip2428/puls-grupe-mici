@@ -30,6 +30,7 @@ import {
   type RaspunsTrimis,
   type Valori,
 } from "@/lib/formulare/tipuri";
+import { inscrieriInAsteptare } from "@/lib/interogari/inscrieri";
 import { momentulAcum } from "@/lib/util/date";
 import { etichetaClasa } from "@/lib/util/etichete";
 import { acelasiNume, cuvinteleNumelui, poateAcelasiOm } from "@/lib/util/text";
@@ -174,6 +175,13 @@ export type RaspunsPropriu = {
   )[];
   insotitori: { nume: string; adult: boolean }[];
   valori: Valori;
+  /** Doar la înscrierea la Puls; le pune `cuInvitatiile`. */
+  copil?: string;
+  invitatie?: {
+    link: string;
+    /** Celălalt contact, căruia i-o poate trimite chiar părintele. */
+    altul: { nume: string; whatsapp: string } | null;
+  } | null;
 };
 
 export async function raspunsurileTelefonului(
@@ -466,6 +474,8 @@ export type FormularInLista = {
   raspunsuri: number;
   persoane: number;
   deLamurit: number;
+  /** Înscrieri la Puls care așteaptă să fie primite. */
+  inscrieriNoi: number;
   evenimentId: number | null;
   eveniment: string | null;
   dataEveniment: string | null;
@@ -475,7 +485,7 @@ export type FormularInLista = {
 const eDeLamurit = sql`${persoaneRaspuns.fel} = 'nou' and ${persoaneRaspuns.lamurit} = 0`;
 
 export async function listaFormularelor(): Promise<FormularInLista[]> {
-  const [toate, raspunse, oameni] = await Promise.all([
+  const [toate, raspunse, oameni, inscrieri] = await Promise.all([
     db
       .select({
         f: formulare,
@@ -497,6 +507,7 @@ export async function listaFormularelor(): Promise<FormularInLista[]> {
       })
       .from(persoaneRaspuns)
       .groupBy(persoaneRaspuns.formularId),
+    inscrieriInAsteptare(),
   ]);
   const nr = new Map(raspunse.map((r) => [r.id, Number(r.c)]));
   const om = new Map(oameni.map((r) => [r.id, r]));
@@ -510,6 +521,7 @@ export async function listaFormularelor(): Promise<FormularInLista[]> {
     raspunsuri: nr.get(f.id) ?? 0,
     persoane: Number(om.get(f.id)?.c ?? 0),
     deLamurit: Number(om.get(f.id)?.deLamurit ?? 0),
+    inscrieriNoi: inscrieri.get(f.id) ?? 0,
     evenimentId: f.evenimentId,
     eveniment,
     dataEveniment,

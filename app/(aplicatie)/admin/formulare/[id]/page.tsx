@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ButonCopiaza } from "@/componente/formular/ListaFormulare";
+import { InscrieriNoi, ParintiDeInvitat } from "@/componente/formular/InscrieriNoi";
 import { DeLamurit, RaspunsPrimit } from "@/componente/formular/RaspunsuriFormular";
 import { InsignaStare, StareaFormularului } from "@/componente/formular/StareFormular";
 import { TitluSectiune } from "@/componente/TitluSectiune";
@@ -11,7 +12,9 @@ import { ZonaStergere } from "@/componente/ZonaStergere";
 import { ceruteAdmin } from "@/lib/auth/sesiune";
 import { db } from "@/lib/db";
 import { evenimente, grupe, membri } from "@/lib/db/schema";
+import { esteInscriere } from "@/lib/formulare/inscriere";
 import { ceMaiLipseste } from "@/lib/formulare/pregatire";
+import { areVariante } from "@/lib/formulare/tipuri";
 import { rezumatulIntrebarilor } from "@/lib/formulare/rezumat";
 import { valoareCaText } from "@/lib/formulare/verificare";
 import {
@@ -20,8 +23,9 @@ import {
   intrebarileLui,
   raspunsurileFormularului,
 } from "@/lib/interogari/formulare";
+import { deInvitat, faraDubii, inscrierile } from "@/lib/interogari/inscrieri";
 import { dataLunga, dataNumerica, momentLizibil } from "@/lib/util/date";
-import { etichetaGrupa } from "@/lib/util/etichete";
+import { etichetaBiserica, etichetaClasa, etichetaGrupa } from "@/lib/util/etichete";
 import { stergeFormularul } from "../actions";
 
 export const metadata = { title: "Formular · Puls" };
@@ -59,7 +63,16 @@ export default async function PaginaFormular({
 
   const intrebari = intrebarileLui(f);
   const inchis = esteInchis(f);
-  const rezumat = rezumatulIntrebarilor(intrebari, raspunsuri).filter((r) => r.cati > 0);
+  const inscriere = esteInscriere(intrebari);
+  const inscrisi = inscriere && raspunsuri.length > 0 ? await inscrierile(f) : [];
+  const noi = inscrisi.filter((i) => i.stare !== "primita");
+  const simple = new Set(faraDubii(inscrisi).map((i) => i.raspunsId));
+  const invitati = deInvitat(inscrisi);
+  // La înscriere, numele și telefoanele nu se adună „pe scurt": sunt ale fiecăruia.
+  const rezumat = rezumatulIntrebarilor(
+    intrebari.filter((i) => !i.camp || areVariante(i.tip)),
+    raspunsuri,
+  ).filter((r) => r.cati > 0);
   // Prietenul adus de cineva și având deja fișă e musafir, nu doar însoțitor.
   const pulsistii = persoane.filter((p) => p.membruId !== null && !p.musafir).length;
   const insotitori = persoane.filter((p) => p.membruId === null && p.fel === "insotitor").length;
@@ -124,8 +137,47 @@ export default async function PaginaFormular({
           mesajInchis: f.mesajInchis ?? "",
           butonText: f.butonText ?? "",
           butonLink: f.butonLink ?? "",
+          grupHarvest: f.grupHarvest ?? "",
+          grupAltii: f.grupAltii ?? "",
         })}
       />
+
+      {noi.length > 0 && (
+        <InscrieriNoi
+          formularId={f.id}
+          inscrieri={noi.map((i) => ({
+            raspunsId: i.raspunsId,
+            nume: i.date.nume || "Fără nume",
+            detalii: [
+              etichetaClasa(i.date.clasa),
+              etichetaBiserica(i.date.biserica, i.date.bisericaNume),
+              `trimisă ${momentLizibil(i.creatLa)}`,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            parinti: i.date.parinti.map((p) =>
+              [p.numePeFisa, p.telefon].filter(Boolean).join(" · "),
+            ),
+            modificata: i.stare === "modificata",
+            areFisa: i.membruId !== null,
+            posibile: i.posibile.map((p) => ({
+              ...p,
+              grupaNume: p.activ ? etichetaGrupa(p.grupaNume) : "inactiv",
+            })),
+          }))}
+          simple={simple.size}
+        />
+      )}
+
+      {invitati.length > 0 && (
+        <ParintiDeInvitat
+          parinti={invitati.map((p) => ({
+            raspunsIds: p.raspunsIds,
+            copii: p.copii.join(", "),
+            invitatii: p.invitatii,
+          }))}
+        />
+      )}
 
       {raspunsuri.length > 0 && arePersoane && (
         <dl className="card cifre grid-cols-2 sm:grid-cols-4">
@@ -226,7 +278,12 @@ export default async function PaginaFormular({
                 <RaspunsPrimit
                   formularId={f.id}
                   raspunsId={r.id}
-                  titlu={r.persoane.map((p) => p.nume).join(", ") || "Fără nume"}
+                  titlu={
+                    inscrisi.find((i) => i.raspunsId === r.id)?.date.nume ||
+                    r.persoane.map((p) => p.nume).join(", ") ||
+                    "Fără nume"
+                  }
+                  fisaId={inscrisi.find((i) => i.raspunsId === r.id)?.membruId}
                   candva={momentLizibil(r.creatLa)}
                   modificat={r.modificatLa ? momentLizibil(r.modificatLa) : null}
                   persoane={r.persoane}

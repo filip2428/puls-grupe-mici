@@ -64,6 +64,8 @@ export default async function PaginaEditorFormular({
           mesajInchis: f.mesajInchis ?? "",
           butonText: f.butonText ?? "",
           butonLink: f.butonLink ?? "",
+          grupHarvest: f.grupHarvest ?? "",
+          grupAltii: f.grupAltii ?? "",
           evenimentId: f.evenimentId,
           prezentaDupaInscrieri: f.prezentaDupaInscrieri,
         }}

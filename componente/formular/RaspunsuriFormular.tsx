@@ -15,7 +15,7 @@ import { etichetaClasa } from "@/lib/util/etichete";
 
 const FARA_NET = "N-a mers. Verifică netul și mai încearcă o dată.";
 
-function useActiune() {
+export function useActiune() {
   const [eroare, setEroare] = useState<string | null>(null);
   const [lucreaza, start] = useTransition();
   function fa(actiune: () => Promise<StareFormular>) {
@@ -161,6 +161,7 @@ export function RaspunsPrimit({
   modificat,
   persoane,
   raspunsuri,
+  fisaId = null,
 }: {
   formularId: number;
   raspunsId: number;
@@ -169,6 +170,8 @@ export function RaspunsPrimit({
   modificat: string | null;
   persoane: PersoanaInRaspuns[];
   raspunsuri: { id: string; intrebare: string; text: string }[];
+  /** La înscrierea la Puls: fișa în care s-au trecut datele. */
+  fisaId?: number | null;
 }) {
   const { eroare, lucreaza, fa } = useActiune();
   const [sigur, setSigur] = useState(false);
@@ -185,6 +188,11 @@ export function RaspunsPrimit({
         </span>
       </summary>
       <div className="flex flex-col gap-3 pb-4">
+        {fisaId !== null && (
+          <Link href={`/membri/${fisaId}`} className="link self-start">
+            Vezi fișa
+          </Link>
+        )}
         {persoane.length > 0 && (
           <ul className="flex flex-col gap-1 text-sm">
             {persoane.map((p) => (

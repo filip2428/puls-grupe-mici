@@ -12,6 +12,7 @@ import {
   type Varianta,
 } from "@/componente/formular/legaturi";
 import {
+  CAMPURI_FISA,
   FARA_GRUP_MIC,
   LA_TRIMITERE,
   LIMITE,
@@ -115,6 +116,7 @@ export function EditorIntrebare({
         ? `${TIPURI[i.tip].nume}: ${variante.join(", ")}`
         : TIPURI[i.tip].nume,
       intreaba && i.obligatorie ? "obligatorie" : "",
+      i.camp ? "merge pe fișă" : "",
       areVariante(i.tip) && i.cuLimite ? "cu locuri" : "",
       sare(i, dupa) ? "sare la altă secțiune" : "",
     ];
@@ -178,6 +180,13 @@ export function EditorIntrebare({
             onChange={(e) => onSchimba({ titlu: e.target.value })}
           />
         </label>
+
+        {i.camp && (
+          <p className="rounded-lg bg-turcoaz-pal px-3 py-2 text-sm">
+            <strong>Merge pe fișă:</strong> {CAMPURI_FISA[i.camp]}. Poți schimba
+            textul oricum; dacă o ștergi, nu se mai completează.
+          </p>
+        )}
 
         {special ? (
           <p className="rounded-lg bg-turcoaz-pal px-3 py-2 text-sm">

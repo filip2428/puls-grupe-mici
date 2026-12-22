@@ -90,7 +90,7 @@ npm run formular -- "C:\Users\hacfi\Downloads\PULS 2026-2027 (Responses) (2).xls
 ## 3. Citește raportul și repară convertorul unde greșește
 
 Raportul arată câți sunt pe clase și băieți/fete, lista „De verificat" și cine
-a fost sărit. Semne că trebuie umblat în `scripturi/formular.ts`:
+a fost sărit. Semne că trebuie umblat în `lib/util/inscriere-text.ts` (nume, biserici) sau `scripturi/formular.ts`:
 
 | Ce vezi | Ce schimbi |
 | --- | --- |

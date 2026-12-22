@@ -792,6 +792,13 @@ export const formulare = sqliteTable(
     /** Butonul de la final - de obicei linkul comunității de WhatsApp. */
     butonText: text("buton_text"),
     butonLink: text("buton_link"),
+    /**
+     * Doar la înscrierea la Puls: grupurile de WhatsApp ale părinților, unul
+     * pentru cei din Harvest și unul pentru ceilalți. Pleacă din aplicație
+     * abia după ce s-a trimis înscrierea, și doar cel potrivit.
+     */
+    grupHarvest: text("grup_harvest"),
+    grupAltii: text("grup_altii"),
     /** Întâlnirea din calendar pentru care e formularul, dacă e una. */
     evenimentId: integer("eveniment_id").references(() => evenimente.id, {
       onDelete: "set null",
@@ -845,6 +852,17 @@ export const raspunsuri = sqliteTable(
     cheieHash: text("cheie_hash").notNull(),
     creatLa: integer("creat_la", { mode: "timestamp" }).notNull().default(acum),
     modificatLa: integer("modificat_la", { mode: "timestamp" }),
+    /**
+     * Doar la înscrierea la Puls: când a trecut un coordonator datele pe fișă
+     * și care e fișa. Dacă părintele modifică ceva după aceea, înscrierea se
+     * arată din nou.
+     */
+    primitLa: integer("primit_la", { mode: "timestamp" }),
+    membruId: integer("membru_id").references(() => membri.id, {
+      onDelete: "set null",
+    }),
+    /** Când a deschis părintele invitația în grup sau i-a trimis-o cineva. */
+    invitatLa: integer("invitat_la", { mode: "timestamp" }),
   },
   (t) => [index("raspunsuri_formular_idx").on(t.formularId, t.creatLa)],
 );

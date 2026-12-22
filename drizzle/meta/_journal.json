@@ -204,6 +204,13 @@
       "when": 1797943817235,
       "tag": "0028_steady_nighthawk",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797945389256,
+      "tag": "0029_light_clea",
+      "breakpoints": true
     }
   ]
 }

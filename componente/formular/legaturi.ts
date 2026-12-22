@@ -136,6 +136,7 @@ export function dinLucru(lista: IntrebareInLucru[]): Intrebare[] {
       ...(limite && i.seRedeschide && { seRedeschide: true }),
       ...(apoi && { apoi }),
       ...(i.tip === "cine" && i.telefonMusafir && { telefonMusafir: true }),
+      ...(esteIntrebare(i.tip) && i.camp && { camp: i.camp }),
     };
   });
 }
@@ -173,6 +174,8 @@ export function copieInLucru(i: IntrebareInLucru): IntrebareInLucru {
   return {
     ...i,
     id: intrebareNoua(i.tip).id,
+    // Pe fișă merge un singur răspuns: cel de la întrebarea dintâi.
+    camp: undefined,
     variante: i.variante.map((v) => ({ ...v })),
     salturiFixe: { ...i.salturiFixe },
   };

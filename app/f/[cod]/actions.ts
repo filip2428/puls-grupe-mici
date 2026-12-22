@@ -32,6 +32,7 @@ import {
   type PersoanaPublica,
   type RaspunsPropriu,
 } from "@/lib/interogari/formulare";
+import { aDeschisInvitatia, cuInvitatiile } from "@/lib/interogari/inscrieri";
 import { CLASE } from "@/lib/util/etichete";
 import { dataDinMoment, dataCuAn } from "@/lib/util/date";
 
@@ -90,6 +91,14 @@ export async function aRaspunsDeja(
   }
   const candva = await candARaspuns(f.id, membruId, alMeu);
   return candva ? dataCuAn(dataDinMoment(candva)) : null;
+}
+
+/** Părintele a apăsat pe butonul grupului: coordonatorul nu-i mai scrie. */
+export async function amDeschisInvitatia(cod: string, raspunsId: number) {
+  const f = await formularulDupaCod(String(cod));
+  if (!f || !Number.isInteger(raspunsId)) return;
+  const amprenta = await amprentaTelefonului(f.id);
+  if (amprenta) await aDeschisInvitatia(f.id, raspunsId, amprenta);
 }
 
 const schemaRaspuns = z.object({
@@ -220,7 +229,7 @@ export async function trimiteRaspunsul(
     case "salvat":
       return {
         reusit: true,
-        aleMele: await raspunsurileTelefonului(f.id, amprenta),
+        aleMele: cuInvitatiile(f, await raspunsurileTelefonului(f.id, amprenta)),
         luate: await alegerileCuLimita(f.id, intrebari),
       };
     case "deja":

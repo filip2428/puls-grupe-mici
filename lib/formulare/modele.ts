@@ -1,5 +1,6 @@
-import { intrebareNoua, type Intrebare } from "@/lib/formulare/tipuri";
+import { intrebareNoua, type CampFisa, type Intrebare } from "@/lib/formulare/tipuri";
 import { dataNumerica } from "@/lib/util/date";
+import { HARVEST } from "@/lib/util/inscriere-text";
 
 /**
  * Formularele gata făcute, de la care pornești.
@@ -13,6 +14,7 @@ import { dataNumerica } from "@/lib/util/date";
  */
 
 export type Model =
+  | "inscriere_puls"
   | "game_night"
   | "seara_parinti"
   | "eveniment"
@@ -44,6 +46,12 @@ export const MODELE: {
   /** Se închide singur când începe întâlnirea. */
   inscriere: boolean;
 }[] = [
+  {
+    cheie: "inscriere_puls",
+    nume: "Înscrierea la Puls",
+    explicatie: "O completează părintele; face fișa și îl duce în grupul lui",
+    inscriere: false,
+  },
   {
     cheie: "game_night",
     nume: "Game Night",
@@ -116,6 +124,9 @@ export function formularDinModel(
   intalnire: IntalnireaModelului | null = null,
 ): FormularDeInceput {
   switch (model) {
+    case "inscriere_puls":
+      return inscriereaLaPuls();
+
     case "game_night":
       return {
         titlu: intalnire?.titlu ?? "Înscriere Game Night – PULS",
@@ -368,5 +379,158 @@ function feluriCuLocuri(variante: string[], locuri: number) {
     limite: Object.fromEntries(variante.map((v) => [v, locuri])),
     // Câte familii vin nu se știe dinainte; niciuna nu rămâne fără ce alege.
     seRedeschide: true,
+  };
+}
+
+/** Clasele care se înscriu la Puls. */
+const CLASE_PULS = ["Clasa a VI-a", "Clasa a VII-a", "Clasa a VIII-a"];
+
+const biserica = (camp: CampFisa, titlu: string, obligatorie: boolean) =>
+  intrebareNoua("una", {
+    titlu,
+    camp,
+    obligatorie,
+    descriere: "La „Altceva” scrieți numele bisericii.",
+    variante: [HARVEST, "Nicio biserică"],
+    cuAlta: true,
+  });
+
+const contact = (p: "p1" | "p2") => [
+  intrebareNoua("text", { titlu: "Nume", camp: `${p}Nume`, obligatorie: true }),
+  intrebareNoua("text", { titlu: "Prenume", camp: `${p}Prenume`, obligatorie: true }),
+  intrebareNoua("una", {
+    titlu: p === "p1" ? "Cine sunteți pentru adolescent?" : "Cine e pentru adolescent?",
+    camp: `${p}Relatie`,
+    obligatorie: true,
+    variante: ["Mama", "Tata", "Tutore"],
+    cuAlta: true,
+  }),
+  intrebareNoua("telefon", {
+    titlu: "Număr de telefon",
+    descriere: p === "p1" ? "Cel cu care aveți WhatsApp." : "",
+    camp: `${p}Telefon`,
+    obligatorie: true,
+  }),
+  intrebareNoua("text", {
+    titlu: "Adresă de email",
+    camp: `${p}Email`,
+    obligatorie: p === "p1",
+  }),
+];
+
+/**
+ * Formularul „PULS 2026-2027" din Google Forms, cu aceleași întrebări, pe pași
+ * scurți. Fiecare știe unde merge pe fișă (`camp`).
+ */
+function inscriereaLaPuls(): FormularDeInceput {
+  const acorduri = intrebareNoua("pagina", { titlu: "Acorduri" });
+  const alDoilea = intrebareNoua("da_nu", {
+    titlu: "Mai adăugați o persoană de contact?",
+    descriere: "Celălalt părinte, bunicii sau altcineva pe care îl putem suna.",
+    obligatorie: true,
+    salturi: { nu: acorduri.id },
+  });
+  return {
+    titlu: "Înscriere PULS 2026-2027",
+    descriere: [
+      "Dragi părinți,",
+      "",
+      "Ne dorim să avem o comunicare cât mai bună cu voi și cu adolescenții din grupul nostru. De aceea vă rugăm să completați voi, ca părinți, acest formular, ca să avem datele de contact corecte.",
+      "",
+      "Durează 3-5 minute și ne ajută să știm mereu cum vă putem contacta, mai ales când e nevoie de un răspuns rapid. Vă mulțumim pentru încredere!",
+    ].join("\n"),
+    mesajFinal: "Mulțumim! Am primit înscrierea.",
+    mesajInchis:
+      "Înscrierile s-au oprit pentru moment. Scrieți-i unui lider Puls și vă ajută el.",
+    // Un părinte își poate înscrie toți copiii de pe același telefon.
+    unSingurRaspuns: false,
+    intrebari: [
+      intrebareNoua("sectiune", { titlu: "Date despre adolescent" }),
+      intrebareNoua("text", {
+        titlu: "Nume adolescent",
+        descriere: "Numele de familie.",
+        camp: "copilNume",
+        obligatorie: true,
+      }),
+      intrebareNoua("text", {
+        titlu: "Prenume adolescent",
+        camp: "copilPrenume",
+        obligatorie: true,
+      }),
+      intrebareNoua("una", {
+        titlu: "Băiat sau fată?",
+        camp: "copilSex",
+        obligatorie: true,
+        variante: ["Băiat", "Fată"],
+      }),
+      intrebareNoua("data", {
+        titlu: "Data nașterii adolescentului",
+        camp: "copilNastere",
+        obligatorie: true,
+      }),
+      intrebareNoua("una", {
+        titlu: "Clasa în care este adolescentul (an școlar 2026-2027)",
+        camp: "copilClasa",
+        obligatorie: true,
+        variante: CLASE_PULS,
+      }),
+
+      intrebareNoua("pagina", { titlu: "Încă puțin despre adolescent" }),
+      intrebareNoua("telefon", {
+        titlu: "Numărul de telefon al adolescentului",
+        descriere: "Dacă nu are telefon, lăsați gol.",
+        camp: "copilTelefon",
+      }),
+      intrebareNoua("text", {
+        titlu: "Adresa de email a adolescentului",
+        camp: "copilEmail",
+      }),
+      biserica("copilBiserica", "Biserica din care face parte adolescentul", true),
+      intrebareNoua("da_nu", {
+        titlu: "Adolescentul frecventează grupul PULS?",
+        obligatorie: true,
+      }),
+      intrebareNoua("text_lung", {
+        titlu: "Cum a aflat de grupul PULS?",
+        obligatorie: true,
+      }),
+
+      intrebareNoua("pagina", {
+        titlu: "Datele voastre, ca părinte sau tutore",
+        descriere:
+          "Veți fi persoana de contact principală pentru adolescent. La final primiți invitația în grupul de WhatsApp al părinților.",
+      }),
+      ...contact("p1"),
+      biserica("p1Biserica", "Biserica din care faceți parte", true),
+      alDoilea,
+
+      intrebareNoua("pagina", { titlu: "Al doilea contact" }),
+      ...contact("p2"),
+      biserica("p2Biserica", "Biserica din care face parte", false),
+
+      acorduri,
+      intrebareNoua("mai_multe", {
+        titlu: "Părinte sau tutore legal",
+        descriere:
+          "Sunt părintele/tutorele legal al adolescentului menționat mai sus și confirm corectitudinea datelor completate.",
+        variante: ["Da"],
+        obligatorie: true,
+      }),
+      intrebareNoua("mai_multe", {
+        titlu: "Folosirea datelor",
+        descriere:
+          "Sunt de acord ca datele completate în acest formular să fie folosite de echipa de lideri exclusiv pentru organizarea activităților grupului de preadolescenți (contactare, evidență, situații de urgență).",
+        variante: ["Da"],
+        obligatorie: true,
+      }),
+      intrebareNoua("una", {
+        titlu: "Poze și filmări",
+        descriere:
+          "Adolescentul poate apărea în postările de grup ale bisericii/grupului (ex. Facebook, Instagram).",
+        camp: "acordImagine",
+        variante: ["Da, sunt de acord", "Nu sunt de acord"],
+        obligatorie: true,
+      }),
+    ],
   };
 }

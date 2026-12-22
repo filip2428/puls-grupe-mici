@@ -14,6 +14,7 @@ import {
   alegerileCuLimita,
   raspunsurileTelefonului,
 } from "@/lib/interogari/formulare";
+import { cuInvitatiile } from "@/lib/interogari/inscrieri";
 
 const iaFormularul = cache(formularulDupaCod);
 
@@ -85,7 +86,7 @@ export default async function PaginaFormularPublic({ params }: PageProps<"/f/[co
           luate,
         }}
         grupe={grupe}
-        aleMele={aleMele}
+        aleMele={cuInvitatiile(f, aleMele)}
         locuriRamase={f.locuri !== null ? Math.max(0, f.locuri - ocupate) : null}
         inchis={inchis}
         previzualizare={ciorna}
