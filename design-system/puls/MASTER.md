@@ -111,4 +111,7 @@ Iconița aplicației se generează cu `npm run icoane`. Când se schimbă, creș
   text, iar rândul nemarcat e alb, cel marcat e plin.
 - Focus vizibil (`:focus-visible`) - nu-l scoate.
 - `prefers-reduced-motion` oprește mișcările.
+- Fără ceață sus: `.fasie-sus` (din `app/layout.tsx`) ține bara de stare a
+  iPhone-ului pe culoarea plină a paginii. O pagină colorată fără `<CapPagina>`
+  își spune culoarea cu `data-sus="turcoaz"` pe `<main>`.
 - Navigarea de jos are cel mult 5 locuri. Setările și notificările stau în antet.

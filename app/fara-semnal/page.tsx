@@ -16,7 +16,7 @@ export const viewport = { themeColor: "#6ed0d3" };
  */
 export default function PaginaFaraSemnal() {
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-turcoaz">
+    <main data-sus="turcoaz" className="relative flex min-h-dvh flex-col overflow-hidden bg-turcoaz">
       <Image
         src={sezand}
         alt=""

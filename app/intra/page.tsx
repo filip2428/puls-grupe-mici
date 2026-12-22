@@ -19,7 +19,7 @@ export default async function PaginaIntrare() {
   if (lider) redirect(lider.rol === "admin" ? "/admin" : "/grupe");
 
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-turcoaz">
+    <main data-sus="turcoaz" className="relative flex min-h-dvh flex-col overflow-hidden bg-turcoaz">
       {/* Ecranul de intrare = cineva a ieșit din cont. Uităm ce era salvat. */}
       <UitaPaginile />
 

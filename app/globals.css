@@ -656,6 +656,39 @@ select.camp {
 }
 
 /*
+  Fără ceață sus, pe iPhone. De la iOS 26, când sus nu e nimic fix, telefonul
+  lasă pagina să se vadă încețoșată pe sub bara de stare. Dacă găsește acolo
+  un element fix, plin, lat cât ecranul și de măcar 6px, întinde culoarea lui
+  și ceața dispare. Asta e fâșia: are culoarea paginii, deci nu se vede ca
+  element. Să rămână fără transparență și fără `backdrop-filter`, altfel
+  telefonul n-o mai ia în seamă.
+
+  `-webkit-touch-callout` există doar pe iPhone și iPad; în rest fâșia lipsește.
+*/
+.fasie-sus {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  .fasie-sus {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 5;
+    height: max(env(safe-area-inset-top), 8px);
+    background-color: var(--color-fundal);
+  }
+  body:has(.cap-turcoaz, [data-sus="turcoaz"]) > .fasie-sus {
+    background-color: var(--color-turcoaz);
+  }
+  body:has(.cap-piersica) > .fasie-sus {
+    background-color: var(--color-piersica);
+  }
+  body:has([data-sus="maro"]) > .fasie-sus {
+    background-color: var(--color-maro);
+  }
+}
+
+/*
   Navigarea de jos: o formă maro care plutește, cu tabul deschis într-o bulă
   portocalie. Bula alunecă de la un tab la altul (`--i`, din `NavigareJos`) și
   își schimbă forma pe drum, ca o picătură.

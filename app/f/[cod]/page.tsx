@@ -66,7 +66,7 @@ export default async function PaginaFormularPublic({ params }: PageProps<"/f/[co
   ]);
 
   return (
-    <main className="flex min-h-dvh flex-col">
+    <main data-sus={ciorna ? "maro" : "turcoaz"} className="flex min-h-dvh flex-col">
       {ciorna && (
         <p className="bg-maro px-4 py-2 text-center text-sm font-bold text-piersica">
           Previzualizare. Linkul merge pentru ceilalți după ce deschizi formularul.

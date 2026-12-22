@@ -63,7 +63,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ro"
       className={`${corben.variable} ${quicksand.variable} ${nunito.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        <div aria-hidden className="fasie-sus" />
+        {children}
+      </body>
     </html>
   );
 }
