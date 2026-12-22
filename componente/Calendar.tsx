@@ -302,6 +302,28 @@ function RandZi({
           </div>
         )}
 
+      {/*
+        Coordonatorul ajunge la răspunsuri. Liderul, la pagina publică: de acolo
+        ia linkul pentru grupa lui sau îl înscrie pe unul care n-are telefon.
+      */}
+      {e.formulare.length > 0 && (
+        <ul className="mt-2 flex flex-col">
+          {e.formulare.map((f) => (
+            <li key={f.id}>
+              <Link
+                href={esteAdmin ? `/admin/formulare/${f.id}` : `/f/${f.cod}`}
+                className="link"
+              >
+                Formular: {f.titlu || "fără titlu"}
+                {f.persoane > 0 &&
+                  ` · ${f.persoane === 1 ? "o persoană" : `${f.persoane} persoane`}`}
+                {esteAdmin && !f.deschis && " · nu e deschis"}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {esteAdmin && e.fel === "eveniment" && <UneltiCoordonator element={e} />}
     </div>
   );
@@ -349,6 +371,9 @@ function UneltiCoordonator({ element: e }: { element: ElementCalendar }) {
 
   return (
     <div className="mt-2">
+      <Link href={`/admin/formulare?intalnire=${e.id}`} className="link">
+        {e.formulare.length > 0 ? "Mai pune un formular" : "Pune un formular"}
+      </Link>
       <details>
         <summary className="cursor-pointer py-1 text-xs text-maro">
           modifică

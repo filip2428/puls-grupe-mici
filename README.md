@@ -150,8 +150,18 @@ singura cale bună. **Nu servesc la autentificare** - pulsiștii nu intră în
 aplicație, iar liderii intră cu un cod, nu cu o adresă.
 
 Toate șase se umplu și din import, și din formularul de înscriere, intră în
-Excel și se pot scrie oricând de pe fișă. Aplicația nu le trimite încă nimic
-singură: notificările automate merg doar către lideri.
+Excel și se pot scrie oricând de pe fișă. Aplicația nu le trimite nimic singură:
+notificările automate merg doar către lideri.
+
+**Când lipsește cineva fără să anunțe.** După prezența la grupa mică, *Anunță
+părinții* îi ia pe rând pe cei trecuți *Absent*: mesajul e gata scris, liderul îl
+trimite de pe WhatsApp-ul lui, iar la întoarcerea în aplicație e deja pe ecran
+următorul. Se notează cui s-a scris și de către cine, ca doi lideri să nu trimită
+de două ori. Dacă rămân părinți neanunțați, liderii grupei primesc a doua zi
+dimineață o notificare. Textul se schimbă din *Admin → Mesajul către părinți*.
+
+De ce nu pleacă singur: WhatsApp nu lasă un site să trimită de pe numărul cuiva,
+iar o bifă greșită ar ajunge pe loc la un părinte.
 
 ---
 
@@ -312,6 +322,48 @@ mici, turcoaz - toți împreună, maro - doar liderii, inel gol - o slujire.
 
 ---
 
+## Formularele
+
+*Administrare → Formulare* ține locul formularelor Google: înscrieri la un Game
+Night, feedback, orice altă întrebare. Se completează de pe un link, fără cont,
+iar răspunsurile vin direct în aplicație.
+
+**Cum faci unul.** Pornești de la un model (*Înscriere la eveniment*, *Feedback*
+sau gol) ori din calendar, de la întâlnirea pentru care e. În editor schimbi
+titlul, descrierea, poza, întrebările și ordinea lor; se salvează singur. *Vezi
+cum arată* îl deschide exact cum îl vor vedea ei, fără să trimită nimic. Cât e
+ciornă, linkul nu merge pentru nimeni; după *Deschide formularul* îl copiezi sau
+îl trimiți pe WhatsApp. Pentru al doilea Game Night: *Fă unul la fel*.
+
+**Cine a răspuns.** La întrebarea *Cine ești* omul își alege întâi grupa mică,
+apoi numele din listă. Așa răspunsul e legat de fișa lui, fără potrivit nume de
+mână. Cine nu se găsește își scrie numele și apare la *De lămurit*, unde un
+coordonator îl leagă de fișă, îi face *fișă de musafir* sau îl lasă doar ca nume.
+Aplicația propune o fișă când numele seamănă, dar nu hotărăște singură.
+
+**Musafirii.** Cei cu fișă și grupă sunt pe lista grupei, ca toți ceilalți. Cine
+vine prima dată apasă *Sunt musafir sau nu am grupă mică* și își scrie numele.
+Prietenul adus de un pulsist se trece la însoțitori, iar din răspuns îi poți face
+și lui fișă. Fișele astea ajung la *Nerepartizați*, ca ale musafirilor de la ușă.
+
+**La o întâlnire din calendar** poți pune oricâte formulare (înscrierea, apoi
+feedbackul), noi sau făcute deja. Coordonatorul ajunge din calendar la răspunsuri,
+liderii la linkul celor deschise.
+
+**O singură dată de persoană.** Cine a trimis deja răspunsul află când l-a trimis
+și nu mai poate trimite altul; oprirea e în baza de date, nu doar pe ecran. E pe
+om, nu pe familie, deci frații răspund fiecare. Răspunsul propriu se poate
+modifica de pe telefonul de pe care a plecat. De pe alt telefon nu, dar îi poți
+șterge răspunsul și îl trimite din nou.
+
+**Ce se vede public.** Pagina formularului e singura care merge fără cod. Pe ea
+apar numele grupelor și, după ce alegi una, prenumele și inițiala celor din ea -
+nimic altceva de pe fișe. Linkul nu se poate ghici, dar oricine îl primește îl
+poate deschide: trimite-l pe grupurile voastre, nu pe pagini publice. De pe
+pagina asta nu se scrie nimic pe fișele pulsiștilor.
+
+---
+
 ## Slujiri
 
 Sunt două lucruri diferite, legate între ele:
@@ -346,6 +398,7 @@ pornit notificările și îi pleacă și pe email dacă și-a pus adresa:
 - **zile de naștere** - cu trei zile înainte, pentru pulsiștii din grupa lui;
 - **slujiri** - când grupa lui sau pulsiștii lui sunt programați;
 - **prezența necompletată sau rămasă la jumătate** - după o seară pe grupe mici din calendar;
+- **părinți neanunțați** - a doua zi, dacă cineva a lipsit fără să anunțe;
 - **rezumatul de luni** - cum a fost săptămâna și cine ar trebui căutat.
 
 Fiecare lider bifează singur ce vrea să primească. Notificările nu se repetă:
@@ -702,8 +755,9 @@ Restul e scris; astea cer un cont sau o decizie:
   propriu, Resend trimite doar către adresa cu care te-ai înscris;
 - rularea celor două comenzi de mai sus (migrare + primul admin), o singură dată.
 
-Aplicația nu e indexată de motoarele de căutare (`robots: noindex`) și nu are
-nicio pagină publică - fără cod nu se vede nimic.
+Aplicația nu e indexată de motoarele de căutare (`robots: noindex`) și are o
+singură pagină publică: formularul deschis, la care se ajunge doar cu linkul lui
+(vezi *Formularele*). Restul nu se vede fără cod.
 
 ---
 
@@ -719,6 +773,7 @@ nicio pagină publică - fără cod nu se vede nimic.
 ```
 app/
   intra/              pagina de intrare cu codul de acces
+  f/[cod]/            un formular, așa cum îl vede cine primește linkul (public)
   (aplicatie)/
     grupe/            grupele mele, grupa, foaia de prezență
     pulsisti/      lista cu filtre (toți pulsiștii sau doar grupele lui)
@@ -733,6 +788,7 @@ componente/           bucățile de interfață (formulare, foaia de prezență)
 lib/
   auth/               coduri, sesiuni, limitarea încercărilor
   db/                 schema și conexiunea
+  formulare/          din ce e făcut un formular și cum se verifică un răspuns
   interogari/         toate citirile din baza de date, cu verificarea drepturilor
   util/date.ts        datele calendaristice (ora României)
 scripturi/            unelte din linia de comandă

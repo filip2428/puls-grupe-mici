@@ -48,6 +48,21 @@ export function dataDinMoment(moment: Date): string {
   return p; // en-CA dă exact formatul AAAA-LL-ZZ
 }
 
+/**
+ * Ora de acum în România, ca text "AAAA-LL-ZZTHH:MM".
+ *
+ * Două astfel de texte se compară direct, ca șiruri: cel mai mic e mai devreme.
+ */
+export function momentulAcum(): string {
+  const ora = new Intl.DateTimeFormat("en-GB", {
+    timeZone: FUS,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
+  return `${dataAzi()}T${ora}`;
+}
+
 /** Verifică formatul "AAAA-LL-ZZ" și că data chiar există. */
 export function esteDataValida(text: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;

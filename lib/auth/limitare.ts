@@ -42,7 +42,10 @@ export type RezultatLimita = {
 };
 
 /** Verifică dacă mai are voie să încerce (fără să înregistreze nimic). */
-export async function verificaLimita(chei: string[]): Promise<RezultatLimita> {
+export async function verificaLimita(
+  chei: string[],
+  maxim = MAX_INCERCARI,
+): Promise<RezultatLimita> {
   const acum = Math.floor(Date.now() / 1000);
   const deLa = new Date((acum - FEREASTRA_SECUNDE) * 1000);
 
@@ -69,7 +72,7 @@ export async function verificaLimita(chei: string[]): Promise<RezultatLimita> {
     }
   }
 
-  if (maximIncercari >= MAX_INCERCARI) {
+  if (maximIncercari >= maxim) {
     const asteapta = Math.max(
       1,
       ceaMaiVecheRelevanta + FEREASTRA_SECUNDE - acum,
@@ -80,7 +83,7 @@ export async function verificaLimita(chei: string[]): Promise<RezultatLimita> {
   return {
     permis: true,
     asteaptaSecunde: 0,
-    incercariRamase: MAX_INCERCARI - maximIncercari,
+    incercariRamase: maxim - maximIncercari,
   };
 }
 

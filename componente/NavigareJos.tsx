@@ -39,8 +39,14 @@ export function NavigareJos({ esteAdmin }: { esteAdmin: boolean }) {
   const [atins, setAtins] = useState<{ de: string; href: string } | null>(null);
   const mic = useStransaLaDerulare(cale);
 
-  // Foile de prezență și de citit au bara lor de salvare, tot jos.
-  if (cale.endsWith("/prezenta") || /^\/grupe\/\d+\/citire$/.test(cale)) return null;
+  // Foile de prezență, cele de citit și editorul de formulare au bara lor, tot jos.
+  if (
+    cale.endsWith("/prezenta") ||
+    /^\/grupe\/\d+\/citire$/.test(cale) ||
+    /^\/admin\/formulare\/\d+\/modifica$/.test(cale)
+  ) {
+    return null;
+  }
 
   const linkuri: { href: string; text: string; icoana: NumeIcoana }[] = [
     { href: "/grupe", text: "Grupe", icoana: "grupe" },

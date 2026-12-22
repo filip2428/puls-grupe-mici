@@ -357,6 +357,15 @@ export const prezente = sqliteTable(
       .references(() => membri.id, { onDelete: "cascade" }),
     /** prezent | absent | motivat (a anunțat că lipsește) */
     stare: text("stare", { enum: ["prezent", "absent", "motivat"] }).notNull(),
+    /**
+     * Când i s-a scris unui părinte că a lipsit fără să anunțe, și cine a
+     * scris - ca doi lideri să nu trimită același mesaj.
+     */
+    parinteAnuntatLa: integer("parinte_anuntat_la", { mode: "timestamp" }),
+    parinteAnuntatDeId: integer("parinte_anuntat_de_id").references(
+      () => lideri.id,
+      { onDelete: "set null" },
+    ),
   },
   (t) => [
     uniqueIndex("prezente_intalnire_membru_uq").on(t.intalnireId, t.membruId),
@@ -740,6 +749,148 @@ export const prezenteEveniment = sqliteTable(
 );
 
 /**
+ * Formularele noastre: înscrierea la un eveniment, feedback, orice întrebare.
+ *
+ * Au luat locul formularelor Google. Oricine are linkul le poate completa,
+ * fără cont; de-aia `cod` e la întâmplare și nu se poate ghici.
+ *
+ * Întrebările stau ca JSON (vezi `lib/formulare/tipuri.ts`), nu într-un tabel
+ * al lor: se citesc și se scriu mereu toate odată, în ordine, iar niciodată
+ * n-avem de căutat o întrebare printre formulare.
+ */
+export const formulare = sqliteTable(
+  "formulare",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** Partea din adresă: /f/<cod>. */
+    cod: text("cod").notNull(),
+    titlu: text("titlu").notNull(),
+    descriere: text("descriere"),
+    /** Poza de sus (vezi `imaginiFormular`). */
+    imagineId: text("imagine_id"),
+    /**
+     *  - "ciorna"  = încă se lucrează la el, linkul nu merge;
+     *  - "deschis" = primește răspunsuri;
+     *  - "inchis"  = linkul merge, dar spune că s-a închis.
+     */
+    stare: text("stare", { enum: ["ciorna", "deschis", "inchis"] })
+      .notNull()
+      .default("ciorna"),
+    /** JSON: `Intrebare[]`. */
+    intrebari: text("intrebari").notNull(),
+    /** Un singur răspuns de persoană. */
+    unSingurRaspuns: integer("un_singur_raspuns", { mode: "boolean" })
+      .notNull()
+      .default(true),
+    /** Când se închide singur, ora României: AAAA-LL-ZZTHH:MM. */
+    inchideLa: text("inchide_la"),
+    /** Câte persoane încap, cu tot cu însoțitori. Gol = oricâte. */
+    locuri: integer("locuri"),
+    mesajFinal: text("mesaj_final"),
+    /** Butonul de la final - de obicei linkul comunității de WhatsApp. */
+    butonText: text("buton_text"),
+    butonLink: text("buton_link"),
+    /** Întâlnirea din calendar pentru care e formularul, dacă e una. */
+    evenimentId: integer("eveniment_id").references(() => evenimente.id, {
+      onDelete: "set null",
+    }),
+    creatDeId: integer("creat_de_id").references(() => lideri.id, {
+      onDelete: "set null",
+    }),
+    creatLa: integer("creat_la", { mode: "timestamp" }).notNull().default(acum),
+  },
+  (t) => [
+    uniqueIndex("formulare_cod_uq").on(t.cod),
+    index("formulare_eveniment_idx").on(t.evenimentId),
+  ],
+);
+
+/**
+ * Pozele formularelor, micșorate în browser înainte să ajungă aici.
+ *
+ * `id` e amprenta conținutului: un formular copiat folosește aceeași poză,
+ * iar browserul o poate ține minte la nesfârșit.
+ */
+export const imaginiFormular = sqliteTable("imagini_formular", {
+  id: text("id").primaryKey(),
+  /** JPEG, în base64. */
+  date: text("date").notNull(),
+  creatLa: integer("creat_la", { mode: "timestamp" }).notNull().default(acum),
+});
+
+/** Un formular trimis. Cine sunt oamenii din el stă în `persoaneRaspuns`. */
+export const raspunsuri = sqliteTable(
+  "raspunsuri",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    formularId: integer("formular_id")
+      .notNull()
+      .references(() => formulare.id, { onDelete: "cascade" }),
+    /** JSON: id-ul întrebării -> răspunsul. */
+    valori: text("valori").notNull(),
+    /**
+     * Amprenta cheii din telefonul celui care a trimis. Cu ea își poate
+     * modifica răspunsul; cheia în clar stă doar la el.
+     */
+    cheieHash: text("cheie_hash").notNull(),
+    creatLa: integer("creat_la", { mode: "timestamp" }).notNull().default(acum),
+    modificatLa: integer("modificat_la", { mode: "timestamp" }),
+  },
+  (t) => [index("raspunsuri_formular_idx").on(t.formularId, t.creatLa)],
+);
+
+/**
+ * Oamenii dintr-un răspuns: cine s-a ales de pe listă, cine și-a scris numele
+ * și cine vine cu ei.
+ *
+ * Fiecare e un rând al lui, nu o listă în JSON: așa baza de date însăși
+ * oprește al doilea răspuns al aceluiași om (`cheie`), chiar dacă doi frați
+ * apasă „Trimite" în aceeași clipă.
+ */
+export const persoaneRaspuns = sqliteTable(
+  "persoane_raspuns",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    raspunsId: integer("raspuns_id")
+      .notNull()
+      .references(() => raspunsuri.id, { onDelete: "cascade" }),
+    formularId: integer("formular_id")
+      .notNull()
+      .references(() => formulare.id, { onDelete: "cascade" }),
+    /**
+     *  - "pulsist"   = legat de o fișă (`membruId`);
+     *  - "nou"       = nu s-a găsit pe listă și și-a scris numele;
+     *  - "insotitor" = vine cu ei, dar nu e la Puls.
+     */
+    fel: text("fel", { enum: ["pulsist", "nou", "insotitor"] }).notNull(),
+    membruId: integer("membru_id").references(() => membri.id, {
+      onDelete: "cascade",
+    }),
+    nume: text("nume").notNull(),
+    clasa: integer("clasa"),
+    telefon: text("telefon"),
+    /** Doar la însoțitori: adult sau copil. */
+    adult: integer("adult", { mode: "boolean" }).notNull().default(false),
+    /** Fișa cu care seamănă numele scris, de confirmat de un coordonator. */
+    seamanaCuId: integer("seamana_cu_id").references(() => membri.id, {
+      onDelete: "set null",
+    }),
+    /** Un coordonator a hotărât că numele scris rămâne așa, fără fișă. */
+    lamurit: integer("lamurit", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Ce nu se poate repeta într-un formular: „m:12" sau „n:ana pop". Gol la
+     * însoțitori și la formularele care primesc mai multe răspunsuri.
+     */
+    cheie: text("cheie"),
+  },
+  (t) => [
+    uniqueIndex("persoane_raspuns_cheie_uq").on(t.formularId, t.cheie),
+    index("persoane_raspuns_raspuns_idx").on(t.raspunsId),
+    index("persoane_raspuns_membru_idx").on(t.membruId),
+  ],
+);
+
+/**
  * Notificările liderilor.
  *
  * Se generează o dată pe zi (vezi `/api/cron/notificari`), se văd în aplicație
@@ -831,6 +982,15 @@ export const aniArhivati = sqliteTable("ani_arhivati", {
   creatLa: integer("creat_la", { mode: "timestamp" }).notNull().default(acum),
 });
 
+/**
+ * Lucrurile care se potrivesc o dată, pentru toată lucrarea: deocamdată
+ * mesajul către părinții absenților. Ce lipsește de aici are valoarea din cod.
+ */
+export const setariAplicatie = sqliteTable("setari_aplicatie", {
+  cheie: text("cheie").primaryKey(),
+  valoare: text("valoare").notNull(),
+});
+
 export type Lider = typeof lideri.$inferSelect;
 export type Grupa = typeof grupe.$inferSelect;
 export type Membru = typeof membri.$inferSelect;
@@ -845,6 +1005,9 @@ export type EchipaSlujire = typeof echipeSlujire.$inferSelect;
 export type ProgramareSlujire = typeof programariSlujire.$inferSelect;
 export type PrezentaSlujire = typeof prezenteSlujire.$inferSelect;
 export type Eveniment = typeof evenimente.$inferSelect;
+export type Formular = typeof formulare.$inferSelect;
+export type Raspuns = typeof raspunsuri.$inferSelect;
+export type PersoanaRaspuns = typeof persoaneRaspuns.$inferSelect;
 export type Notificare = typeof notificari.$inferSelect;
 export type AbonamentPush = typeof abonamentePush.$inferSelect;
 export type TipNotificare = Notificare["tip"];

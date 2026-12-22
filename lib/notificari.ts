@@ -30,6 +30,7 @@ import {
   esteDataValida,
   ziSaptamanii,
 } from "@/lib/util/date";
+import { numarDeWhatsapp } from "@/lib/util/telefon";
 
 /**
  * Notificările liderilor.
@@ -47,6 +48,8 @@ const ZILE_INAINTE_NASTERE = 3;
 const ZILE_INAINTE_SLUJIRE = 4;
 /** Cât de în urmă mai căutăm o prezență necompletată. */
 const ZILE_INAPOI_PREZENTA = 7;
+/** Un „a lipsit" spus după mai mult de atât nu mai ajută pe nimeni. */
+const ZILE_INAPOI_PARINTI = 3;
 
 type NotificareNoua = {
   liderId: number;
@@ -288,6 +291,69 @@ async function notificariPrezentaLipsa(azi: string): Promise<NotificareNoua[]> {
   return noi;
 }
 
+/**
+ * Absenți care n-au anunțat, iar părinților nu le-a scris încă nimeni.
+ *
+ * Doar cei cu telefonul unui părinte pe fișă: pentru ceilalți liderul n-ar
+ * avea ce apăsa. Merge pe aceeași bifă ca prezența necompletată.
+ */
+async function notificariParintiNeanuntati(azi: string): Promise<NotificareNoua[]> {
+  const absenti = await db
+    .select({
+      grupaId: grupe.id,
+      grupaNume: grupe.nume,
+      data: intalniri.data,
+      telefon1: membri.parinte1Telefon,
+      telefon2: membri.parinte2Telefon,
+    })
+    .from(prezente)
+    .innerJoin(intalniri, eq(intalniri.id, prezente.intalnireId))
+    .innerJoin(membri, eq(membri.id, prezente.membruId))
+    .innerJoin(grupe, eq(grupe.id, intalniri.grupaId))
+    .where(
+      and(
+        eq(prezente.stare, "absent"),
+        isNull(prezente.parinteAnuntatLa),
+        eq(membri.status, "membru"),
+        eq(membri.activ, true),
+        eq(grupe.activa, true),
+        gte(intalniri.data, adaugaZile(azi, -ZILE_INAPOI_PARINTI)),
+        lt(intalniri.data, azi),
+      ),
+    );
+
+  const peSeara = new Map<string, { grupaId: number; nume: string; data: string; cati: number }>();
+  for (const a of absenti) {
+    if (!numarDeWhatsapp(a.telefon1) && !numarDeWhatsapp(a.telefon2)) continue;
+    const cheie = `${a.grupaId}:${a.data}`;
+    const s = peSeara.get(cheie) ?? {
+      grupaId: a.grupaId,
+      nume: a.grupaNume,
+      data: a.data,
+      cati: 0,
+    };
+    s.cati++;
+    peSeara.set(cheie, s);
+  }
+  if (peSeara.size === 0) return [];
+
+  const serile = [...peSeara.values()];
+  const peGrupa = await liderilPeGrupa([...new Set(serile.map((s) => s.grupaId))]);
+  return serile.flatMap((s) =>
+    (peGrupa.get(s.grupaId) ?? [])
+      .filter((l) => l.notifPrezenta)
+      .map((l) => ({
+        liderId: l.liderId,
+        tip: "prezenta" as const,
+        cheie: `parinti:${s.grupaId}:${s.data}`,
+        titlu:
+          s.cati === 1 ? "Un părinte de anunțat" : `${s.cati} părinți de anunțat`,
+        mesaj: `La grupa ${s.nume}, ${dataScurta(s.data)}, ${s.cati === 1 ? "un pulsist a lipsit" : `${s.cati} pulsiști au lipsit`} fără să anunțe. Mesajele sunt gata scrise, le trimiți de pe WhatsApp.`,
+        link: `/grupe/${s.grupaId}/prezenta/parinti?data=${s.data}`,
+      })),
+  );
+}
+
 /** Rezumatul de luni: cum a fost săptămâna trecută și cine trebuie căutat. */
 async function notificariRezumat(azi: string): Promise<NotificareNoua[]> {
   if (ziSaptamanii(azi) !== 1) return []; // doar lunea
@@ -431,6 +497,7 @@ export async function genereazaNotificari(
     notificariZileNastere(azi),
     notificariSlujiri(azi),
     notificariPrezentaLipsa(azi),
+    notificariParintiNeanuntati(azi),
     notificariRezumat(azi),
     notificariCitire(azi),
   ]);

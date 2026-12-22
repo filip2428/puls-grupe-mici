@@ -206,6 +206,7 @@ export function FoaiePrezenta({
           salveaza={salvare.salveaza}
           detaliu={`${grupaNume}, ${dataScrisa}`}
           inapoi={{ href: `/grupe/${grupaId}`, text: "Înapoi la grupă" }}
+          parinti={`/grupe/${grupaId}/prezenta/parinti?data=${data}`}
           onArata={setCautat}
         />
       )}

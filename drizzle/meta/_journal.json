@@ -176,6 +176,20 @@
       "when": 1797923556013,
       "tag": "0024_flawless_redwing",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797929253822,
+      "tag": "0025_jazzy_maelstrom",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797931501718,
+      "tag": "0026_high_moondragon",
+      "breakpoints": true
     }
   ]
 }

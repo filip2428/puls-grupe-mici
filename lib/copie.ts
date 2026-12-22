@@ -112,6 +112,8 @@ const ETICHETE: Record<string, string> = {
   citiri: "zile de citit bifate",
   plan_citire: "zile în planul de citire",
   ani_arhivati: "ani arhivați",
+  formulare: "formulare",
+  raspunsuri: "răspunsuri la formulare",
 };
 
 function rezuma(copie: ContinutCopie): RezumatCopie {

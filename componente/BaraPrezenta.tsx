@@ -50,6 +50,7 @@ export function BaraPrezenta({
   salveaza,
   detaliu,
   inapoi,
+  parinti,
   onArata,
 }: {
   numere: NumerePrezenta;
@@ -60,6 +61,8 @@ export function BaraPrezenta({
   salveaza: () => Promise<boolean>;
   detaliu: string;
   inapoi: { href: string; text: string };
+  /** Unde se anunță părinții absenților. Lipsește la foile fără așa ceva. */
+  parinti?: string;
   onArata: (persoanaId: number) => void;
 }) {
   const faraSemnal = useOffline();
@@ -193,9 +196,20 @@ export function BaraPrezenta({
           nota={notaMusafiri}
           onModifica={() => setFacuta(false)}
           iesire={
-            <Link href={inapoi.href} className="buton buton-principal w-full">
-              {inapoi.text}
-            </Link>
+            parinti && numere.absenti > 0 ? (
+              <>
+                <Link href={parinti} className="buton buton-principal w-full">
+                  Anunță părinții ({numere.absenti})
+                </Link>
+                <Link href={inapoi.href} className="buton buton-secundar w-full">
+                  {inapoi.text}
+                </Link>
+              </>
+            ) : (
+              <Link href={inapoi.href} className="buton buton-principal w-full">
+                {inapoi.text}
+              </Link>
+            )
           }
         />
       )}

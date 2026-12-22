@@ -10,6 +10,10 @@ import {
   programariGrupe,
   programariSlujire,
 } from "@/lib/db/schema";
+import {
+  formulareleIntalnirilor,
+  type FormularLaIntalnire,
+} from "@/lib/interogari/formulare";
 import { venitiLaIntalniri } from "@/lib/interogari/prezenta-eveniment";
 import {
   echipeleGrupelor,
@@ -51,12 +55,15 @@ export type ElementCalendar = {
   prezentaFacuta: boolean;
   /** Doar la întâlniri: câți au fost bifați la prezența pe întâlnire. */
   veniti: number;
+  /** Doar la întâlniri. Liderii le primesc doar pe cele deschise. */
+  formulare: FormularLaIntalnire[];
 };
 
 /** Întâlnirile dintr-un interval de zile (inclusiv capetele). */
 async function intalniriIntre(
   deLa: string,
   panaLa: string,
+  esteAdmin: boolean,
 ): Promise<ElementCalendar[]> {
   const randuri = await db
     .select()
@@ -64,7 +71,11 @@ async function intalniriIntre(
     .where(and(gte(evenimente.data, deLa), lte(evenimente.data, panaLa)))
     .orderBy(asc(evenimente.data), asc(evenimente.ora));
 
-  const veniti = await venitiLaIntalniri(randuri.map((e) => e.id));
+  const ids = randuri.map((e) => e.id);
+  const [veniti, formulare] = await Promise.all([
+    venitiLaIntalniri(ids),
+    formulareleIntalnirilor(ids, !esteAdmin),
+  ]);
 
   return randuri.map((e) => ({
     cheie: `ev-${e.id}`,
@@ -80,6 +91,7 @@ async function intalniriIntre(
     cine: null,
     prezentaFacuta: false,
     veniti: veniti.get(e.id) ?? 0,
+    formulare: formulare.get(e.id) ?? [],
   }));
 }
 
@@ -177,6 +189,7 @@ async function slujiriIntre(optiuni: {
         .join(" + ") || null,
     prezentaFacuta: p.prezentaMarcataLa !== null,
     veniti: 0,
+    formulare: [],
   }));
 }
 
@@ -189,7 +202,7 @@ export async function calendarul(optiuni: {
   panaLa: string;
 }): Promise<ElementCalendar[]> {
   const [intalniri, slujiri] = await Promise.all([
-    intalniriIntre(optiuni.deLa, optiuni.panaLa),
+    intalniriIntre(optiuni.deLa, optiuni.panaLa, optiuni.esteAdmin),
     slujiriIntre(optiuni),
   ]);
 

@@ -30,7 +30,7 @@ export function ZonaStergere({
   const potrivit = fara(scris) === fara(nume);
 
   return (
-    <details className="card bg-transparent px-0 py-1 open:bg-red-50 open:p-3">
+    <details className="card bg-transparent px-3 py-1 open:bg-red-50 open:pb-3">
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-red-800">
         {titlu}
       </summary>

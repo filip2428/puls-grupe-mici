@@ -75,7 +75,7 @@ export default async function PaginaAdmin() {
       )}
 
       {/*
-        Treisprezece scurtături într-un singur grilaj se citesc ca o listă de
+        Paisprezece scurtături într-un singur grilaj se citesc ca o listă de
         cuvinte. Pe teme, găsești ce cauți după întrebarea pe care o ai:
         „cine?", „ce s-a întâmplat?", „cum scot/pun datele?".
       */}
@@ -92,9 +92,15 @@ export default async function PaginaAdmin() {
           <Buton href="/admin/biserici" text="Biserici" icoana="biserica" />
         </GrupScurtaturi>
         <GrupScurtaturi titlu="Activitate">
+          <Buton href="/admin/formulare" text="Formulare" icoana="foaie" />
           <Buton href="/slujiri" text="Slujiri" icoana="slujiri" />
           <Buton href="/statistici" text="Statistici" icoana="grafic" />
           <Buton href="/admin/citire" text="Planul de citire" icoana="carte" />
+          <Buton
+            href="/admin/mesaj-parinti"
+            text="Mesajul către părinți"
+            icoana="mesaj"
+          />
           <Buton href="/admin/jurnal" text="Jurnal" icoana="jurnal" />
         </GrupScurtaturi>
         <GrupScurtaturi titlu="Date și an">

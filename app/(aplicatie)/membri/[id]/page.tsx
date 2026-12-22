@@ -60,6 +60,7 @@ import {
   etichetaSex,
   etichetaStatus,
 } from "@/lib/util/etichete";
+import { numarInternational } from "@/lib/util/telefon";
 import {
   adaugaPrieten,
   primesteInGrupa,
@@ -1067,9 +1068,4 @@ function Parinte({
       )}
     </li>
   );
-}
-
-/** 0722... -> 40722... (formatul cerut de WhatsApp) */
-function numarInternational(telefon: string): string {
-  return telefon.replace(/[^0-9]/g, "").replace(/^0/, "40");
 }

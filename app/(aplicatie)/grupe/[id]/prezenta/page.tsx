@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { FoaiePrezenta } from "@/componente/FoaiePrezenta";
+import { Icoana } from "@/componente/Icoane";
 import { ceruteLider } from "@/lib/auth/sesiune";
 import { verificaAccesGrupa } from "@/lib/interogari/acces";
+import { absentiiNeanuntati } from "@/lib/interogari/anunt-parinti";
 import { grupa as iaGrupa } from "@/lib/interogari/grupe";
 import { foaiaDePrezenta } from "@/lib/interogari/prezenta";
 import { dataAzi, dataLunga, esteDataValida } from "@/lib/util/date";
@@ -27,7 +29,11 @@ export default async function PaginaPrezenta({
 
   const cerut = typeof cautare.data === "string" ? cautare.data : "";
   const data = esteDataValida(cerut) ? cerut : dataAzi();
-  const foaie = await foaiaDePrezenta(grupaId, data);
+  const [foaie, absenti] = await Promise.all([
+    foaiaDePrezenta(grupaId, data),
+    absentiiNeanuntati(grupaId, data),
+  ]);
+  const deAnuntat = absenti.filter((a) => !a.anuntat).length;
   const inViitor = data > dataAzi();
 
   return (
@@ -70,7 +76,26 @@ export default async function PaginaPrezenta({
           />
 
           {/* Loc sub foaie, ca bara de jos să nu acopere nimic. */}
-          <div className="mb-32">
+          <div className="mb-32 flex flex-col gap-3">
+            {absenti.length > 0 && (
+              <Link
+                href={`/grupe/${grupaId}/prezenta/parinti?data=${data}`}
+                className="card flex min-h-14 items-center gap-3 p-4"
+              >
+                <Icoana nume="mesaj" marime={22} className="shrink-0 text-portocaliu" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">Anunță părinții</span>
+                  <span className="block text-sm text-cenusiu">
+                    {deAnuntat === 0
+                      ? "Toți părinții absenților sunt anunțați."
+                      : deAnuntat === 1
+                        ? "Un absent n-a anunțat că lipsește."
+                        : `${deAnuntat} absenți n-au anunțat că lipsesc.`}
+                  </span>
+                </span>
+                <Icoana nume="inainte" marime={18} className="shrink-0 text-cenusiu" />
+              </Link>
+            )}
             {foaie.intalnireId !== null && (
               <details className="card bg-red-50 p-3">
                 <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-red-800">

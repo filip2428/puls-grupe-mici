@@ -9,6 +9,7 @@ import {
   delegari,
   echipeSlujire,
   evenimente,
+  formulare,
   grupe,
   intalniri,
   lideri,
@@ -18,12 +19,14 @@ import {
   membriEchipe,
   noteMembru,
   notificari,
+  persoaneRaspuns,
   prezente,
   prezenteEveniment,
   prezenteSlujire,
   prietenii,
   programariGrupe,
   programariSlujire,
+  raspunsuri,
 } from "@/lib/db/schema";
 import { acelasiNume } from "@/lib/util/text";
 
@@ -101,6 +104,10 @@ export async function stergeLiderDefinitiv(liderId: number) {
       .set({ marcatDeId: null })
       .where(eq(intalniri.marcatDeId, liderId));
     await tx
+      .update(prezente)
+      .set({ parinteAnuntatDeId: null })
+      .where(eq(prezente.parinteAnuntatDeId, liderId));
+    await tx
       .update(prezenteEveniment)
       .set({ marcatDeId: null })
       .where(eq(prezenteEveniment.marcatDeId, liderId));
@@ -117,6 +124,10 @@ export async function stergeLiderDefinitiv(liderId: number) {
       .update(evenimente)
       .set({ creatDeId: null })
       .where(eq(evenimente.creatDeId, liderId));
+    await tx
+      .update(formulare)
+      .set({ creatDeId: null })
+      .where(eq(formulare.creatDeId, liderId));
     await tx.update(audit).set({ liderId: null }).where(eq(audit.liderId, liderId));
 
     await tx.delete(lideri).where(eq(lideri.id, liderId));
@@ -198,6 +209,38 @@ export async function stergeMembruDefinitiv(membruId: number) {
           eq(prietenii.membruBId, membruId),
         ),
       );
+    /*
+      Din formulare iese numele lui. Răspunsul în care era doar el pleacă cu
+      totul; dacă a fost trimis cu un frate, rămâne al fratelui.
+    */
+    const alesIn = await tx
+      .select({ id: persoaneRaspuns.raspunsId })
+      .from(persoaneRaspuns)
+      .where(eq(persoaneRaspuns.membruId, membruId));
+    await tx.delete(persoaneRaspuns).where(eq(persoaneRaspuns.membruId, membruId));
+    await tx
+      .update(persoaneRaspuns)
+      .set({ seamanaCuId: null })
+      .where(eq(persoaneRaspuns.seamanaCuId, membruId));
+    if (alesIn.length > 0) {
+      const ids = alesIn.map((r) => r.id);
+      const cuAltii = await tx
+        .selectDistinct({ id: persoaneRaspuns.raspunsId })
+        .from(persoaneRaspuns)
+        .where(
+          and(
+            inArray(persoaneRaspuns.raspunsId, ids),
+            ne(persoaneRaspuns.fel, "insotitor"),
+          ),
+        );
+      const goale = ids.filter((id) => !cuAltii.some((r) => r.id === id));
+      if (goale.length > 0) {
+        await tx
+          .delete(persoaneRaspuns)
+          .where(inArray(persoaneRaspuns.raspunsId, goale));
+        await tx.delete(raspunsuri).where(inArray(raspunsuri.id, goale));
+      }
+    }
     await tx.delete(membri).where(eq(membri.id, membruId));
   });
 }

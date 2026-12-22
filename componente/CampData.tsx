@@ -24,6 +24,7 @@ export function CampData({
   required,
   min,
   max,
+  onSchimba,
 }: {
   id?: string;
   name: string;
@@ -32,6 +33,8 @@ export function CampData({
   required?: boolean;
   min?: string;
   max?: string;
+  /** Pentru cine are nevoie de valoare pe loc, nu doar la trimitere. */
+  onSchimba?: (valoare: string) => void;
 }) {
   const [valoare, setValoare] = useState(defaultValue ?? "");
   const camp = useRef<HTMLInputElement>(null);
@@ -74,7 +77,10 @@ export function CampData({
         required={required}
         min={min}
         max={max}
-        onChange={(e) => setValoare(e.target.value)}
+        onChange={(e) => {
+          setValoare(e.target.value);
+          onSchimba?.(e.target.value);
+        }}
         onClick={(e) => {
           try {
             e.currentTarget.showPicker?.();

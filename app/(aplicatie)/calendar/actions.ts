@@ -7,7 +7,7 @@ import { z } from "zod";
 import { scrieAudit } from "@/lib/audit";
 import { ceruteAdmin } from "@/lib/auth/sesiune";
 import { db } from "@/lib/db";
-import { evenimente, prezenteEveniment } from "@/lib/db/schema";
+import { evenimente, formulare, prezenteEveniment } from "@/lib/db/schema";
 import { adaugaZile, esteDataValida } from "@/lib/util/date";
 
 export type StareIntalnire = { eroare?: string; reusit?: string };
@@ -187,6 +187,11 @@ export async function stergeIntalnire(intalnireId: number) {
     await tx
       .delete(prezenteEveniment)
       .where(eq(prezenteEveniment.evenimentId, intalnireId));
+    // Formularul și răspunsurile lui rămân, doar că nu mai sunt legate de o zi.
+    await tx
+      .update(formulare)
+      .set({ evenimentId: null })
+      .where(eq(formulare.evenimentId, intalnireId));
     await tx.delete(evenimente).where(eq(evenimente.id, intalnireId));
   });
   await scrieAudit(admin.id, "intalnire:stearsa", {
