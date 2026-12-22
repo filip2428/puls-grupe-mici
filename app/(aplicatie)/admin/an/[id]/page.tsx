@@ -38,7 +38,7 @@ export default async function PaginaAnArhivat({
         </a>
       </div>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section className="card cifre grid-cols-2 sm:grid-cols-4">
         <Caseta valoare={String(s.rezumat.intalniri)} eticheta="întâlniri" />
         <Caseta valoare={pr(s.rezumat.procent)} eticheta="prezență medie" />
         <Caseta valoare={String(s.rezumat.membri)} eticheta="pulsiști" />
@@ -130,8 +130,8 @@ export default async function PaginaAnArhivat({
 
 function Caseta({ valoare, eticheta }: { valoare: string; eticheta: string }) {
   return (
-    <div className="card p-3 text-center">
-      <div className="text-2xl font-bold text-albastru">{valoare}</div>
+    <div>
+      <div className="cifra text-2xl">{valoare}</div>
       <div className="text-xs text-cenusiu">{eticheta}</div>
     </div>
   );

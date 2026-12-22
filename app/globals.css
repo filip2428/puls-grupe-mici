@@ -1,63 +1,137 @@
 @import "tailwindcss";
 
 /*
-  Culorile lucrării Puls (aceleași ca la tabăra Seen).
+  Aspectul lucrării Puls, luat din ghidul de brand (seria „Totul despre mine"):
+  patru culori, fonturi rotunde, forme fluide și personaje desenate cu creionul.
 
-  Albastrul, lime-ul și albastrul deschis sunt ale lucrării și nu se ating.
-  Restul sunt nuanțele din jurul lor: textul e un bleumarin foarte închis, nu
-  gri-cărbune, ca să stea în aceeași familie cu albastrul; fundalul e un alb
-  rece, iar liniile dintre lucruri sunt subțiri și abia albăstrui.
+  Cele patru culori sunt ale lucrării și nu se ating: turcoaz, portocaliu,
+  piersică, maro. Restul sunt nuanțe de-ale lor.
+
+  Ce NU mai e aici, dinadins: sticlă, degradeuri, umbre moi, carduri albe cu
+  chenar gri. Lucrurile se despart prin culoare plină și prin formă.
 
   Dacă vrei alt aspect, schimbi doar valorile de aici - restul aplicației le
-  folosește prin nume (`text-cenusiu`, `border-linie`, `bg-albastru-pal`...).
+  folosește prin nume (`text-cenusiu`, `bg-turcoaz-pal`, `border-linie`...).
 */
 @theme {
-  --color-albastru: #2b328d;
-  --color-albastru-inchis: #1d2266;
-  --color-albastru-deschis: #22a5de;
-  --color-lime: #c1d82f;
+  --color-turcoaz: #6ed0d3;
+  --color-portocaliu: #fe741f;
+  --color-piersica: #fceadc;
+  --color-maro: #453322;
 
-  /* Fundaluri pale pentru ce iese puțin în evidență, fără să strige. */
-  --color-albastru-pal: #eef0fb;
-  --color-lime-pal: #f4f8dc;
+  /* Turcoazul stins: anunțuri, insigne, ce iese puțin în evidență. */
+  --color-turcoaz-pal: #d2f0f0;
+  /* Portocaliul sub deget și pe butonul apăsat. */
+  --color-portocaliu-tare: #f0620b;
+  /* Piersica un ton mai jos: atingere, schelete, insigne pe alb. */
+  --color-piersica-tare: #f8d6bf;
+  /* Textul de pe portocaliu: maroul simplu ar avea doar 4,4:1. */
+  --color-maro-inchis: #2e2015;
 
-  /* Textul: aproape negru, cu o umbră de albastru. */
-  --color-carbune: #1b1f3b;
-  /* Textul de-al doilea rând. 5,9:1 pe alb, 5,4:1 pe fundal - citibil afară. */
-  --color-cenusiu: #5b6378;
+  /* Textul de-al doilea rând. 5,2:1 pe piersică, 6:1 pe alb. */
+  --color-cenusiu: #715c49;
 
-  --color-fundal: #f4f5fa;
+  --color-fundal: #ffffff;
+  /* Suprafețele din carduri: câmpuri, insigne, butoane segmentate. */
   --color-hartie: #ffffff;
-  /* Liniile: cea subțire între rânduri, cea tare în jurul câmpurilor. */
-  --color-linie: #e7e9f2;
-  --color-linie-tare: #d4d9e8;
 
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  /*
+    Roșul și verdele alertelor, trase spre familia caldă. Roșul e mai închis
+    decât cel din Tailwind, ca să nu se confunde cu portocaliul.
+  */
+  --color-red-50: #ffd9d0;
+  --color-red-100: #ffc7ba;
+  --color-red-200: #f3a08e;
+  --color-red-300: #e5705a;
+  --color-red-600: #c22b18;
+  --color-red-700: #a32012;
+  --color-red-800: #86180d;
+  --color-green-50: #d2f0f0;
+  --color-green-700: #0f6266;
+  --color-green-800: #0c4d50;
+
+  /* Titlul mare și cifrele: rotund și gras, ca titlurile seriei. */
+  --font-titlu: var(--font-corben), "Cooper Black", serif;
+  /* Subtitluri, butoane, etichete. */
+  --font-subtitlu: var(--font-quicksand), ui-rounded, system-ui, sans-serif;
+  /* Tot restul textului. */
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
 
-  --radius-card: 1.25rem;
+/*
+  Culorile care depind de registru (vezi `:root` și `.cap ~ *` mai jos).
+  `inline`, ca `border-linie` să ia valoarea din locul unde stă elementul, nu
+  pe cea din rădăcină.
+*/
+@theme inline {
+  /* Liniile: cea subțire între rânduri, cea tare în jurul câmpurilor. */
+  --color-linie: var(--linie);
+  --color-linie-tare: var(--linie-tare);
+  /* Fondul insignelor și al butoanelor mici dintr-un card. */
+  --color-insigna: var(--insigna);
 }
 
 /*
   Straturile contează: tot ce e mai jos stă în `@layer base` sau
   `@layer components`, ca o clasă Tailwind pusă pe același element să
-  câștige. Fără strat, `.card` ar acoperi `bg-red-50` sau `border-dashed` și
-  cardul ar ieși alb și plin, oricât ai scrie în `className`.
+  câștige. Fără strat, `.card` ar acoperi `bg-red-50` sau `border-dashed`,
+  oricât ai scrie în `className`.
 */
 @layer base {
+  /*
+    Două registre.
+
+    Cel de lucru e implicit: fișe, liste, statistici, foi de prezență. Alb,
+    linii fine, colțuri regulate - datele oamenilor se citesc ca într-un
+    registru, nu ca pe un afiș.
+
+    Cel de brand se aplică singur la tot ce vine după un cap colorat
+    (`CapPagina`): carduri piersică, tăiate cu mâna.
+  */
+  :root {
+    --linie: #e9e0d8;
+    --linie-tare: #cbbbae;
+    --insigna: #f5f0eb;
+    --card-fond: #ffffff;
+    --card-chenar: var(--linie);
+    --icoana: var(--color-cenusiu);
+    /* Rândul apăsat sau de sub cursor. */
+    --atingere: #f8f4f0;
+
+    /*
+      Colțurile, tăiate cu foarfeca: fiecare puțin altfel. Nu sunt la
+      întâmplare - sunt trei tăieturi care se repetă, ca lista să nu pară
+      ștampilată.
+    */
+    --taietura-1: 1.9rem 1.35rem 1.7rem 1.45rem / 1.45rem 1.8rem 1.35rem 1.75rem;
+    --taietura-2: 1.4rem 1.85rem 1.4rem 1.75rem / 1.8rem 1.4rem 1.7rem 1.35rem;
+    --taietura-3: 1.7rem 1.5rem 1.95rem 1.3rem / 1.35rem 1.7rem 1.5rem 1.8rem;
+  }
+  .cap ~ * {
+    --linie: #f2d3bd;
+    --linie-tare: #d9b397;
+    --insigna: #ffffff;
+    --card-fond: var(--color-piersica);
+    --card-chenar: transparent;
+    --icoana: var(--color-portocaliu);
+    --atingere: rgb(248 214 191 / 0.55);
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Capul colorat al paginii iese din coloană până în marginile ecranului. */
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--color-fundal);
-    color: var(--color-carbune);
+    color: var(--color-maro);
   }
 
-  /* Bifele și butoanele rotunde, în albastrul lucrării, nu în albastrul browserului. */
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: var(--color-albastru);
+    accent-color: var(--color-portocaliu);
   }
 
   /*
@@ -65,21 +139,22 @@
     vede mereu unde e. Degetul nu-l declanșează - doar `:focus-visible`.
   */
   :focus-visible {
-    outline: 3px solid rgb(34 165 222 / 0.55);
+    outline: 3px solid var(--color-maro);
     outline-offset: 2px;
   }
 
   /*
     Ce se deschide și se închide („+ Adaugă un pulsist", „Filtre"...). În
     locul triunghiului pus de browser, o săgeată după text care se întoarce
-    când e deschis - se vede că e ceva acolo, fără să se bată cu „+"-ul din
-    text.
+    când e deschis.
   */
   summary {
     display: flex;
     align-items: center;
     gap: 0.375rem;
     list-style: none;
+    font-family: var(--font-subtitlu);
+    font-weight: 700;
   }
   summary::-webkit-details-marker {
     display: none;
@@ -87,11 +162,10 @@
   summary::after {
     content: "";
     flex-shrink: 0;
-    width: 1rem;
-    height: 1rem;
-    background-color: currentColor;
-    opacity: 0.7;
-    mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    width: 1.125rem;
+    height: 1.125rem;
+    background-color: var(--color-portocaliu);
+    mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.6 9.2c2.2 1.9 4.3 4 6.3 6.2 1.9-2.3 4-4.500 6.400-6.500'/%3E%3C/svg%3E")
       center / contain no-repeat;
     transition: transform 160ms ease-out;
   }
@@ -117,25 +191,57 @@
 
 /* Titlul mare al paginii. Unul pe pagină. */
 .titlu-pagina {
+  font-family: var(--font-subtitlu);
   font-size: 1.625rem;
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: var(--color-carbune);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-maro);
   text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* Insignele de lângă nume rămân etichete, nu litere de titlu. */
+.titlu-pagina > span {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+/* Literele grase ale seriei sunt doar pentru capul colorat. */
+.cap .titlu-pagina,
+.cap .cifra {
+  font-family: var(--font-titlu);
+  letter-spacing: -0.01em;
 }
 /* Rândul de explicație de sub titlu, la aceeași distanță pe toate paginile. */
 .titlu-pagina + p {
-  margin-top: 0.375rem;
+  margin-top: 0.25rem;
 }
 
 /* Titlul unei secțiuni dintr-o pagină - de obicei primul rând dintr-un card. */
 .titlu-sectiune {
-  font-size: 1rem;
-  line-height: 1.35;
+  font-family: var(--font-subtitlu);
+  font-size: 1.0625rem;
+  line-height: 1.3;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--color-carbune);
+}
+
+/* Titlul mic dintr-un card: „Înlocuiri", „Coloanele", grupurile din Admin. */
+.titlu-mic {
+  font-family: var(--font-subtitlu);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* O cifră care merită văzută prima. Lățime egală, ca să se compare pe coloană. */
+.cifra {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--color-maro);
 }
 
 /*
@@ -148,23 +254,102 @@
   gap: 0.25rem;
   min-height: 2.75rem;
   margin-left: -0.375rem;
-  margin-top: -0.5rem;
+  margin-top: -0.75rem;
   padding-right: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-family: var(--font-subtitlu);
+  font-size: 0.9375rem;
+  font-weight: 700;
   color: var(--color-cenusiu);
-  border-radius: 0.75rem;
 }
 .inapoi::before {
   content: "";
-  width: 1.25rem;
-  height: 1.25rem;
-  background-color: currentColor;
-  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.5 6-6 6 6 6'/%3E%3C/svg%3E")
+  width: 1.375rem;
+  height: 1.375rem;
+  background-color: var(--color-portocaliu);
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.700 5.800c-2 2-4.100 4-6.300 5.900 2.100 2 4.200 4.200 6.100 6.500'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
 .inapoi:active {
-  color: var(--color-albastru);
+  color: var(--color-maro);
+}
+
+/* ───────────────────────── Capul paginii ───────────────────────── */
+
+/*
+  Zona de culoare de sus, pe paginile din bara de jos. Urcă pe sub antet și
+  iese din coloană până în marginile ecranului; jos se termină într-o linie
+  curbă, nu dreaptă (`CapPagina.tsx`).
+
+  `overflow-x: clip` taie desenele la marginea ecranului, dar le lasă să
+  atârne în jos peste pagină - altfel piciorul personajului ar fi retezat.
+*/
+.cap {
+  position: relative;
+  margin: -5.25rem calc(50% - 50vw) 0;
+  padding-top: 4.75rem;
+  overflow-x: clip;
+  color: var(--color-maro);
+}
+.cap-turcoaz {
+  --cap: var(--color-turcoaz);
+}
+.cap-piersica {
+  --cap: var(--color-piersica);
+}
+.cap-fond {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cap-fond::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 1.75rem;
+  background-color: var(--cap);
+}
+.cap-val {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1.8rem;
+  fill: var(--cap);
+}
+.cap-text {
+  position: relative;
+  margin-inline: auto;
+  max-width: 48rem;
+  padding: 0 1rem 2.75rem;
+}
+.cap-text .titlu-pagina {
+  font-size: 2.375rem;
+  line-height: 1.04;
+}
+.cap-text .titlu-pagina + p {
+  margin-top: 0.75rem;
+}
+/* Personajul stă pe marginea zonei colorate, cu piciorul atârnând în pagină. */
+.cap-sezand {
+  position: absolute;
+  right: 0;
+  bottom: -4.75rem;
+  z-index: 1;
+  width: auto;
+  height: 13.5rem;
+  max-width: none;
+  transform: scaleX(-1);
+}
+.cap-forma {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: calc(100% - 0.5rem);
+  width: auto;
+}
+@media (min-width: 48rem) {
+  .cap-text .titlu-pagina {
+    font-size: 3rem;
+  }
 }
 
 /* ───────────────────────── Câmpuri ───────────────────────── */
@@ -177,32 +362,33 @@
 .camp {
   width: 100%;
   min-height: 3rem; /* 48px - confortabil pentru deget */
-  border-radius: 0.875rem;
-  border: 1px solid var(--color-linie-tare);
+  border-radius: 0.75rem;
+  border: 1px solid var(--linie-tare);
   background-color: var(--color-hartie);
-  padding: 0.6875rem 0.875rem;
+  padding: 0.625rem 0.875rem;
   font-size: 1rem;
   outline: none;
-  transition:
-    border-color 120ms ease-out,
-    box-shadow 120ms ease-out;
+  transition: border-color 120ms ease-out;
 }
 .camp::placeholder {
-  color: #8a91a5;
+  color: #8d7866;
 }
 @media (hover: hover) {
   .camp:hover {
-    border-color: #b9c0d6;
+    border-color: var(--color-cenusiu);
   }
 }
 .camp:focus {
-  border-color: var(--color-albastru);
-  box-shadow: 0 0 0 4px rgb(43 50 141 / 0.12);
+  border-color: var(--color-portocaliu);
+}
+.camp:focus-visible {
+  outline: 2px solid var(--color-portocaliu);
+  outline-offset: 0;
 }
 
 select.camp {
   appearance: none;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235b6378' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23fe741f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.800 6.100c1.500 1.200 2.900 2.500 4.200 4 1.200-1.500 2.600-2.900 4.200-4.200'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.875rem center;
   padding-right: 2.5rem;
@@ -211,8 +397,7 @@ select.camp {
 .eticheta {
   display: block;
   font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-cenusiu);
+  font-weight: 700;
   margin-bottom: 0.375rem;
 }
 
@@ -225,70 +410,111 @@ select.camp {
   justify-content: center;
   gap: 0.5rem;
   min-height: 3rem;
-  border-radius: 0.875rem;
-  padding: 0.625rem 1.125rem;
+  border-radius: 0.75rem;
+  border: 1px solid transparent;
+  padding: 0.5rem 1.25rem;
   font-size: 0.9375rem;
   font-weight: 700;
-  letter-spacing: -0.005em;
+  line-height: 1.25;
   text-align: center;
 }
 .buton:disabled {
   opacity: 0.45;
-  box-shadow: none;
 }
 .buton-principal {
-  background-color: var(--color-albastru);
-  color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 6px 16px -8px rgb(43 50 141 / 0.7);
+  background-color: var(--color-portocaliu);
+  color: var(--color-maro-inchis);
 }
+/* Al doilea buton: contur neutru. Portocaliul rămâne doar al celui principal. */
 .buton-secundar {
-  border: 1px solid var(--color-linie-tare);
+  border-color: var(--linie-tare);
   background-color: var(--color-hartie);
-  color: var(--color-carbune);
+  color: var(--color-maro);
+}
+.buton-maro {
+  background-color: var(--color-maro);
+  color: var(--color-piersica);
 }
 @media (hover: hover) {
   .buton-principal:not(:disabled):hover {
-    background-color: var(--color-albastru-inchis);
+    background-color: var(--color-portocaliu-tare);
   }
   .buton-secundar:not(:disabled):hover {
-    background-color: var(--color-fundal);
+    border-color: var(--color-cenusiu);
   }
 }
 /* „Mic" doar ca text și lățime: înălțimea rămâne de deget (44px). */
 .buton-mic {
   min-height: 2.75rem;
-  border-radius: 0.75rem;
-  padding: 0.375rem 0.875rem;
-  font-size: 0.8125rem;
+  padding: 0.25rem 1rem;
+  font-size: 0.875rem;
 }
 
+/* Linkul dintr-un rând de text: subliniat cu portocaliu, ca o urmă de creion. */
+.link-text,
+.link {
+  font-weight: 700;
+  color: var(--color-maro);
+  text-decoration: underline;
+  text-decoration-color: var(--color-portocaliu);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
 /*
-  Linkurile de text din pagini („Toate", „Descarcă în Excel"...) - le dăm
+  Linkurile de text care stau singure („Toate", „toate serile"...) - le dăm
   măcar înălțimea unui deget, fără să le schimbăm locul.
 */
 .link {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+  font-family: var(--font-subtitlu);
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-albastru);
 }
 
 /* ───────────────────────── Carduri ───────────────────────── */
 
+/*
+  Cardul. La lucru: alb, cu o linie fină. După un cap colorat: un petic de
+  hârtie piersică, tăiat cu mâna. Chenarul e mereu acolo, ca `border-dashed`
+  și `border-portocaliu` să se vadă fără să mute conținutul.
+*/
 .card {
-  background-color: var(--color-hartie);
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-linie);
-  box-shadow:
-    0 1px 2px rgb(27 31 59 / 0.04),
-    0 8px 24px -16px rgb(27 31 59 / 0.12);
+  background-color: var(--card-fond);
+  border: 1px solid var(--card-chenar);
+  border-radius: 0.875rem;
+}
+.cap ~ .card,
+.cap ~ * .card {
+  border-radius: var(--taietura-1);
+}
+.cap ~ .card:nth-child(3n + 2),
+.cap ~ * .card:nth-child(3n + 2),
+.cap ~ * :nth-child(3n + 2) > .card {
+  border-radius: var(--taietura-2);
+}
+.cap ~ .card:nth-child(3n),
+.cap ~ * .card:nth-child(3n),
+.cap ~ * :nth-child(3n) > .card {
+  border-radius: var(--taietura-3);
 }
 
-/* Inițialele cuiva într-un cerc - fața din listă, până la poze. */
+/*
+  Rândul de cifre: o singură cutie împărțită cu linii, nu patru carduri.
+  Cifrele stau la stânga, sub ele ce înseamnă.
+*/
+.cifre {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  background-color: var(--linie);
+}
+.cifre > * {
+  background-color: var(--color-hartie);
+  padding: 0.75rem 1rem;
+}
+
+/* Inițialele cuiva într-o bulă - fața din listă, până la poze. */
 .avatar {
   display: inline-flex;
   flex-shrink: 0;
@@ -296,15 +522,14 @@ select.camp {
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 9999px;
-  background-color: var(--color-albastru-pal);
-  color: var(--color-albastru);
+  border-radius: 999px;
+  background-color: var(--color-turcoaz-pal);
+  color: var(--color-maro);
   font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
-/* Iconița dintr-un pătrățel colorat, în fața titlului unei secțiuni. */
+/* Bula cu iconiță din lista de notificări. */
 .icoana-sectiune {
   display: inline-flex;
   flex-shrink: 0;
@@ -312,98 +537,94 @@ select.camp {
   justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 0.75rem;
-  background-color: var(--color-albastru-pal);
-  color: var(--color-albastru);
+  border-radius: 0.625rem;
+  background-color: var(--color-turcoaz-pal);
+  color: var(--color-maro);
 }
 
-/* Bara lipită jos: navigarea, sau bara de salvare a foilor de prezență. */
+/* Bara lipită jos: bara de salvare a foilor de prezență. */
 .bara-jos {
   position: fixed;
   inset-inline: 0;
   bottom: 0;
   z-index: 30;
-  border-top: 1px solid var(--color-linie);
-  background-color: rgb(255 255 255 / 0.92);
+  border-top: 1px solid var(--linie);
+  background-color: var(--color-hartie);
   padding-bottom: env(safe-area-inset-bottom);
-  backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow: 0 -8px 24px -18px rgb(27 31 59 / 0.25);
 }
 
 /*
-  Sticla, ca în iOS 26 („Liquid Glass"). Un singur material pentru tot ce
-  plutește deasupra conținutului: navigarea de jos și butoanele din antet.
-  Ce e dedesubt se vede prin ea, încețoșat și cu culorile puțin mai vii;
-  muchia de sus prinde lumină, iar dedesubt are o umbră moale.
-
-  Forma o dă elementul (implicit capsulă); `.sticla` dă doar materialul.
+  „Prezența e făcută": tot ecranul, turcoaz, cu o bifă care se desenează.
+  Singurul loc dintr-o foaie de lucru care vorbește în registrul de brand -
+  aici nu mai e nimic de citit atent, ci doar de aflat că s-a terminat.
 */
-.sticla {
-  border-radius: 9999px;
-  background-color: rgb(255 255 255 / 0.62);
-  backdrop-filter: blur(22px) saturate(1.9) brightness(1.04);
-  border: 1px solid rgb(255 255 255 / 0.7);
-  box-shadow:
-    /* lumina de pe muchia de sus și reflexia slabă de jos */
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    inset 0 -1px 0 rgb(255 255 255 / 0.35),
-    /* conturul fin, ca să nu se piardă pe fundalul alb */
-    0 0 0 0.5px rgb(27 31 59 / 0.1),
-    /* umbra moale de sub sticlă */
-    0 10px 30px -10px rgb(27 31 59 / 0.3),
-    0 2px 6px -2px rgb(27 31 59 / 0.08);
+.facuta {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow-y: auto;
+  background-color: var(--color-turcoaz);
+  color: var(--color-maro-inchis);
+  animation: facuta-apare 160ms ease-out;
 }
-/* Unde sticla nu se poate încețoșa, devine aproape albă - textul rămâne citibil. */
-@supports not (backdrop-filter: blur(1px)) {
-  .sticla {
-    background-color: rgb(255 255 255 / 0.97);
+.facuta::backdrop {
+  background-color: var(--color-turcoaz);
+}
+.facuta-bifa {
+  display: flex;
+  width: 7rem;
+  height: 7rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background-color: var(--color-maro);
+  color: var(--color-piersica);
+}
+.facuta-bifa path {
+  stroke-dasharray: 30;
+  animation: facuta-bifa 380ms 120ms ease-out backwards;
+}
+@keyframes facuta-apare {
+  from {
+    opacity: 0;
   }
 }
-/* Cine a cerut mai puțină transparență în setările telefonului primește sticla plină. */
-@media (prefers-reduced-transparency: reduce) {
-  .sticla {
-    background-color: var(--color-hartie);
-    backdrop-filter: none;
+@keyframes facuta-bifa {
+  from {
+    stroke-dashoffset: 30;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .facuta,
+  .facuta-bifa path {
+    animation: none;
   }
 }
 
 /*
-  Antetul, ca bara de sus din iOS 26: n-are fundal al lui. Sigla și butoanele
-  sunt insule de sticlă, iar lista curge pe sub ele. Ca textul de dedesubt să
-  nu se bată cu butoanele, sus e o ceață care se stinge spre jos („scroll edge
-  effect" la Apple) - pe fundalul gol al paginii nici nu se vede.
+  Antetul: logo-ul și butoanele, direct pe culoarea paginii. Nu se ține după
+  tine la derulare - clopoțelul și setările le deschizi rar, iar lista are
+  nevoie de loc.
 */
 .antet {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
-}
-.antet::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -1.25rem;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--color-fundal) 88%, transparent) 40%,
-    color-mix(in srgb, var(--color-fundal) 0%, transparent)
-  );
-  backdrop-filter: blur(8px);
-  mask-image: linear-gradient(to bottom, black 55%, transparent);
 }
 
 /*
-  Navigarea de jos: o capsulă de sticlă care plutește, nu o bară lipită de
-  margine. Stă cât mai jos, în zona barei de acasă a iPhone-ului, dar nu sub
-  ea; pe telefoanele fără zonă sigură rămâne la 12px de margine.
+  Navigarea de jos: o formă maro care plutește, cu tabul deschis într-o bulă
+  portocalie. Bula alunecă de la un tab la altul (`--i`, din `NavigareJos`) și
+  își schimbă forma pe drum, ca o picătură.
 
-  Tabul deschis are în spate o „lentilă" care alunecă de la un tab la altul
-  (`.bara-tab-lentila`, mutată prin `--i` din `NavigareJos`). Curba de mișcare
-  trece puțin de țintă și revine, ca o picătură - de aici „lichid".
+  Stă cât mai jos, în zona barei de acasă a iPhone-ului, dar nu sub ea; pe
+  telefoanele fără zonă sigură rămâne la 12px de margine.
 
-  Când derulezi în jos, capsula se strânge (`data-mic`): etichetele dispar,
-  rămân iconițele, ca lista să aibă mai mult loc. Urci puțin și revine.
+  Când derulezi în jos se strânge (`data-mic`): etichetele dispar, rămân
+  iconițele, ca lista să aibă mai mult loc. Urci puțin și revine.
 */
 .bara-tab {
   position: fixed;
@@ -419,15 +640,24 @@ select.camp {
   margin-inline: auto;
   width: 100%;
   max-width: 28rem;
-  padding: 0.25rem;
+  padding: 0.3125rem;
+  border-radius: 2.1rem 1.8rem 2rem 1.9rem / 1.9rem 2.1rem 1.8rem 2rem;
+  background-color: var(--color-maro);
+  color: var(--color-piersica);
   transition: width 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 .bara-tab-link {
-  min-height: 3.5rem;
+  min-height: 3.375rem;
+  font-family: var(--font-subtitlu);
+  font-weight: 700;
   transition:
     min-height 380ms cubic-bezier(0.32, 0.72, 0, 1),
     color 200ms,
     transform 200ms;
+}
+.bara-tab-link:focus-visible {
+  outline-color: var(--color-piersica);
+  outline-offset: -4px;
 }
 .bara-tab-eticheta {
   display: block;
@@ -452,18 +682,15 @@ select.camp {
 }
 .bara-tab-lentila {
   position: absolute;
-  top: 0.25rem;
-  bottom: 0.25rem;
-  left: 0.25rem;
-  width: calc((100% - 0.5rem) / var(--n));
+  top: 0.3125rem;
+  bottom: 0.3125rem;
+  left: 0.3125rem;
+  width: calc((100% - 0.625rem) / var(--n));
   transform: translateX(calc(100% * var(--i)));
-  border-radius: 9999px;
-  background-color: rgb(43 50 141 / 0.09);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 0 0 0.5px rgb(43 50 141 / 0.08);
+  background-color: var(--color-portocaliu);
   transition:
     transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    border-radius 420ms ease-out,
     opacity 200ms ease-out;
 }
 
@@ -482,13 +709,13 @@ button:not(:disabled):active,
   transform: scale(0.97);
 }
 
-/* Nu și butoanele-link: un buton albastru cu fundal gri ar pierde textul alb. */
+/* Nu și butoanele-link: ele au culoarea lor. */
 .card a:not(.buton):active {
-  background-color: var(--color-fundal);
+  background-color: var(--atingere);
 }
 @media (hover: hover) {
-  .card a:not(.buton):hover {
-    background-color: rgb(244 245 250 / 0.6);
+  .card a:not(.buton, .link, .link-text):hover {
+    background-color: var(--atingere);
   }
 }
 
@@ -496,15 +723,20 @@ button:not(:disabled):active,
 .card a {
   transition:
     transform 90ms ease-out,
-    background-color 120ms ease-out,
-    box-shadow 120ms ease-out;
+    background-color 120ms ease-out;
 }
 
-/* Schijele cenușii din locul conținutului care încă vine. */
+/* Petele din locul conținutului care încă vine. */
 .schelet {
   border-radius: 0.5rem;
-  background-color: #e6e9f3;
+  background-color: #efe7e0;
   animation: puls-schelet 1.4s ease-in-out infinite;
+}
+.cap ~ * .schelet {
+  background-color: var(--color-piersica-tare);
+}
+.cap .schelet {
+  background-color: rgb(69 51 34 / 0.18);
 }
 } /* @layer components */
 

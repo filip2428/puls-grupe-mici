@@ -84,6 +84,7 @@ export default async function PaginaPrezentaIntalnire({
       ) : (
         <FoaieIntalnire
           evenimentId={evenimentId}
+          detaliu={`${e.titlu}, ${dataLunga(e.data)}`}
           persoane={foaie.persoane}
           venitInitial={foaie.venit}
           grupeleMele={grupeleMele}

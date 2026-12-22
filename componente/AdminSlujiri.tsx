@@ -40,7 +40,7 @@ function ListaDeBifat({
               name={camp}
               value={o.id}
               defaultChecked={bifate.has(o.id)}
-              className="size-5 shrink-0 accent-albastru"
+              className="size-5 shrink-0 accent-portocaliu"
             />
             <span className="min-w-0 flex-1 text-sm">{o.nume}</span>
           </label>

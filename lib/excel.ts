@@ -16,20 +16,20 @@ import ExcelJS from "exceljs";
 
 /** Culorile lucrării, în forma cerută de Excel: AARRGGBB. */
 const CULOARE = {
-  albastru: "FF2B328D",
+  maro: "FF453322",
   alb: "FFFFFFFF",
   /** Dunga deschisă a rândurilor pare - ochiul nu sare de pe rând. */
-  dunga: "FFF7F9FC",
-  linie: "FFE3E7F2",
-  cenusiu: "FF6B7280",
+  dunga: "FFFEF6F0",
+  linie: "FFF2D3BD",
+  cenusiu: "FF715C49",
   verdeText: "FF1B6B33",
   verdeFundal: "FFE7F4EA",
   chihlimbarText: "FF8A5B00",
   chihlimbarFundal: "FFFBF0D9",
   rosuText: "FFA8291C",
   rosuFundal: "FFFBEAE7",
-  limeText: "FF3F4A0B",
-  limeFundal: "FFF1F6D4",
+  turcoazText: "FF0F6266",
+  turcoazFundal: "FFD2F0F0",
 } as const;
 
 /**
@@ -47,7 +47,7 @@ const TONURI: Record<
   bine: { text: CULOARE.verdeText, fundal: CULOARE.verdeFundal },
   atentie: { text: CULOARE.chihlimbarText, fundal: CULOARE.chihlimbarFundal },
   slab: { text: CULOARE.rosuText, fundal: CULOARE.rosuFundal },
-  aparte: { text: CULOARE.limeText, fundal: CULOARE.limeFundal },
+  aparte: { text: CULOARE.turcoazText, fundal: CULOARE.turcoazFundal },
   stins: { text: CULOARE.cenusiu, cursiv: true },
 };
 
@@ -76,7 +76,7 @@ function caData(valoare: unknown): Date | unknown {
   return new Date(Date.UTC(an, luna - 1, zi));
 }
 
-/** O foaie de date: antet albastru, rânduri în dungi, filtre și antet înghețat. */
+/** O foaie de date: antet maro, rânduri în dungi, filtre și antet înghețat. */
 export function adaugaFoaie(
   registru: ExcelJS.Workbook,
   optiuni: {
@@ -116,7 +116,7 @@ export function adaugaFoaie(
     }),
   );
 
-  // Antetul: albastru Puls, scris alb, mai înalt decât un rând obișnuit.
+  // Antetul: maroul Puls, scris alb, mai înalt decât un rând obișnuit.
   const antet = foaie.getRow(1);
   antet.height = 24;
   antet.font = { bold: true, color: { argb: CULOARE.alb }, size: 11 };
@@ -125,7 +125,7 @@ export function adaugaFoaie(
     celula.fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: CULOARE.albastru },
+      fgColor: { argb: CULOARE.maro },
     };
   });
 
@@ -204,7 +204,7 @@ export function adaugaFoaieDespre(
   titlu.getCell(1).font = {
     bold: true,
     size: 15,
-    color: { argb: CULOARE.albastru },
+    color: { argb: CULOARE.maro },
   };
 
   foaie.addRow(["Puls · Grupe mici"]).getCell(1).font = {
@@ -221,7 +221,7 @@ export function adaugaFoaieDespre(
     foaie.addRow([]);
     foaie.addRow(["Ce înseamnă culorile"]).getCell(1).font = {
       bold: true,
-      color: { argb: CULOARE.albastru },
+      color: { argb: CULOARE.maro },
     };
 
     for (const l of optiuni.legenda) {

@@ -267,7 +267,7 @@ export function NotificariTelefon({
         </>
       )}
 
-      {mesaj && <p className="mt-3 text-sm text-albastru">{mesaj}</p>}
+      {mesaj && <p className="mt-3 text-sm text-maro">{mesaj}</p>}
       {eroare && <p className="mt-3 text-sm text-red-700">{eroare}</p>}
     </div>
   );

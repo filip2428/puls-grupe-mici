@@ -33,11 +33,11 @@ export function RandProgramare({
 
   return (
     <div className="flex items-start gap-3">
-      <span className="w-14 shrink-0 rounded-lg bg-albastru/10 px-2 py-1.5 text-center text-xs font-semibold text-albastru">
+      <span className="flex min-h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-turcoaz-pal px-1 text-center text-[0.8125rem] leading-tight font-bold">
         {p.data === azi ? "azi" : dataScurta(p.data)}
       </span>
       <div className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{p.titlu}</span>
+        <span className="block text-[0.9375rem] font-bold">{p.titlu}</span>
         <span className="block text-xs text-cenusiu">
           {cine ? `${cine} · ` : ""}
           {detaliu}

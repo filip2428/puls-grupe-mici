@@ -53,7 +53,7 @@ export default async function PaginaAdminGrupa({
         </Link>
         <h1 className="titlu-pagina">{g.nume}</h1>
         <p className="text-sm text-cenusiu">
-          <Link href={`/grupe/${grupaId}`} className="text-albastru underline">
+          <Link href={`/grupe/${grupaId}`} className="link-text">
             Vezi grupa ca lider
           </Link>
         </p>
@@ -141,7 +141,7 @@ export default async function PaginaAdminGrupa({
 
         {inlocuiri.length > 0 && (
           <div className="mt-4 border-t border-linie pt-3">
-            <h3 className="mb-2 text-xs font-bold uppercase text-cenusiu">
+            <h3 className="mb-2 titlu-mic">
               Înlocuiri active
             </h3>
             <ul className="text-sm">
@@ -167,7 +167,7 @@ export default async function PaginaAdminGrupa({
         <p className="mb-3 text-xs text-cenusiu">
           Poți muta un pulsist în altă grupă sau să-l scoți din grupă de tot -
           istoricul lui rămâne neatins. Cine e scos așteaptă la{" "}
-          <Link href="/admin/nerepartizati" className="text-albastru">
+          <Link href="/admin/nerepartizati" className="link-text">
             Nerepartizați
           </Link>
           , de unde îl pui oricând într-o grupă.
@@ -178,7 +178,7 @@ export default async function PaginaAdminGrupa({
               <Link href={`/membri/${m.id}`} className="flex-1 text-sm">
                 {m.nume}
                 {m.status === "musafir" && (
-                  <span className="ml-2 rounded-full bg-lime/40 px-2 py-0.5 text-[11px] font-semibold">
+                  <span className="ml-2 rounded-md bg-turcoaz-pal px-2 py-0.5 text-[11px] font-semibold">
                     musafir
                   </span>
                 )}

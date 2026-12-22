@@ -64,7 +64,7 @@ export function FormularRepartizare({
                   name="pulsist"
                   value={p.id}
                   defaultChecked
-                  className="size-5 shrink-0 accent-albastru"
+                  className="size-5 shrink-0 accent-portocaliu"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">

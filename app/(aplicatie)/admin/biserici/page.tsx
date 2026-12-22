@@ -46,11 +46,11 @@ export default async function PaginaAdminBiserici() {
       </section>
 
       {faraScrisa > 0 && (
-        <p className="card bg-lime/20 p-3 text-xs text-carbune">
+        <p className="card bg-turcoaz-pal p-3 text-xs text-maro">
           {faraScrisa === 1
             ? "Un pulsist e trecut ca venind de la altă biserică, fără să știm care."
             : `${faraScrisa} pulsiști sunt trecuți ca venind de la altă biserică, fără să știm care.`}{" "}
-          <Link href="/pulsisti" className="text-albastru underline">
+          <Link href="/pulsisti" className="link-text">
             Vezi pulsiștii
           </Link>
         </p>
@@ -94,12 +94,12 @@ export default async function PaginaAdminBiserici() {
                           .join(" · ")}
                       </span>
                     </div>
-                    <span className="shrink-0 text-sm text-albastru">
+                    <span className="shrink-0 text-sm text-maro">
                       modifică
                     </span>
                   </summary>
 
-                  <div className="mt-3 rounded-xl bg-fundal p-3">
+                  <div className="mt-3 rounded-xl bg-insigna p-3">
                     <FormularEditareBiserica
                       bisericaId={b.id}
                       initial={{

@@ -57,24 +57,18 @@ export default async function PaginaPrezentaSlujire({
           {p.locatie ? ` · ${p.locatie}` : ""}
         </p>
 
-        <p className="mt-3 rounded-xl bg-albastru/10 px-3 py-2 text-xs text-albastru">
+        <p className="mt-3 rounded-xl bg-turcoaz-pal px-3 py-2 text-xs text-maro">
           Asta e prezența la slujire, separată de cea de la grupa mică: cine a
           venit să slujească, nu cine a fost la întâlnirea săptămânală.
         </p>
 
         {acces.prinInlocuire && (
-          <p className="mt-2 rounded-xl bg-lime/25 px-3 py-2 text-xs">
+          <p className="mt-2 rounded-xl bg-turcoaz-pal px-3 py-2 text-xs">
             Completezi ca înlocuitor - se va vedea că prezența a fost făcută de
             tine.
           </p>
         )}
 
-        {p.prezentaMarcataLa && p.prezentaMarcataDeNume && (
-          <p className="mt-2 text-xs text-cenusiu">
-            Completată deja de {p.prezentaMarcataDeNume}. Dacă schimbi ceva,
-            se salvează peste.
-          </p>
-        )}
       </div>
 
       {inViitor ? (
@@ -88,8 +82,13 @@ export default async function PaginaPrezentaSlujire({
           persoane={foaie.persoane}
           stariInitiale={foaie.stari}
           notaInitiala={p.prezentaNota}
-          existaDeja={p.prezentaMarcataLa !== null}
           numeEchipa={p.echipaNume}
+          completataDe={p.prezentaMarcataLa && p.prezentaMarcataDeNume}
+          detaliu={`${p.titlu}, ${dataLunga(p.data)}`}
+          inapoi={{
+            href: inapoi,
+            text: singuraGrupa ? "Înapoi la grupă" : "Înapoi la slujiri",
+          }}
         />
       )}
     </div>

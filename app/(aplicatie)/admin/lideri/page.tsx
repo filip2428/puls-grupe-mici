@@ -52,12 +52,12 @@ export default async function PaginaLideri() {
                 <span className="block text-sm font-medium">
                   {l.nume}
                   {l.rol === "admin" && (
-                    <span className="ml-2 rounded-full bg-albastru/10 px-2 py-0.5 text-[11px] text-albastru">
+                    <span className="ml-2 rounded-md bg-turcoaz-pal px-2 py-0.5 text-[11px] text-maro">
                       administrator
                     </span>
                   )}
                   {l.rol !== "admin" && l.vedeTotiPulsistii && (
-                    <span className="ml-2 rounded-full bg-lime/40 px-2 py-0.5 text-[11px]">
+                    <span className="ml-2 rounded-md bg-turcoaz-pal px-2 py-0.5 text-[11px]">
                       vede toți pulsiștii
                     </span>
                   )}

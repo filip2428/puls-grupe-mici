@@ -30,10 +30,10 @@ export const ETICHETE_STARE: Record<StareCitire, string> = {
 
 /** Clasele de culoare pentru fiecare stare, aceleași peste tot. */
 export const CULORI_STARE: Record<StareCitire, string> = {
-  la_zi: "bg-albastru text-white",
-  putin: "bg-lime text-carbune",
+  la_zi: "bg-turcoaz text-maro",
+  putin: "bg-portocaliu text-maro-inchis",
   mult: "bg-red-100 text-red-800",
-  necompletat: "bg-fundal text-cenusiu",
+  necompletat: "bg-insigna text-cenusiu",
 };
 
 /**

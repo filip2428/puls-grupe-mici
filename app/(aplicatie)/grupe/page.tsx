@@ -1,9 +1,10 @@
 import Link from "next/link";
 
+import { CapPagina, CAPURI } from "@/componente/CapPagina";
 import { Icoana } from "@/componente/Icoane";
 import { ceruteLider } from "@/lib/auth/sesiune";
 import { grupeAccesibile, type GrupaAccesibila } from "@/lib/interogari/acces";
-import { grupeCuPrezentaLa } from "@/lib/interogari/grupe";
+import { prezentaPeZile } from "@/lib/interogari/grupe";
 import { intalnirileCuTotiDin } from "@/lib/interogari/prezenta-eveniment";
 import {
   rezumatGrupe,
@@ -12,6 +13,7 @@ import {
 import { dataAzi, dataLunga, dataScurta } from "@/lib/util/date";
 
 export const metadata = { title: "Grupele mele · Puls" };
+export const viewport = { themeColor: "#6ed0d3" };
 
 export default async function PaginaGrupe() {
   const lider = await ceruteLider();
@@ -21,9 +23,9 @@ export default async function PaginaGrupe() {
 
   const [rezumate, cuPrezentaAzi, cuTotiAzi] = await Promise.all([
     rezumatGrupe({ ids: grupe.map((g) => g.id) }),
-    grupeCuPrezentaLa(
+    prezentaPeZile(
       grupe.map((g) => g.id),
-      azi,
+      [azi],
     ),
     intalnirileCuTotiDin(azi),
   ]);
@@ -40,19 +42,23 @@ export default async function PaginaGrupe() {
 
   return (
     <>
-      <div className="mb-5">
+      <CapPagina {...CAPURI["/grupe"]}>
         {/* Ziua de azi, sus: prezența de azi e motivul pentru care deschizi aplicația. */}
-        <p className="mb-1 text-sm font-semibold text-cenusiu first-letter:uppercase">
+        <p className="mb-2 pr-32 font-subtitlu text-sm font-bold first-letter:uppercase">
           {dataLunga(azi)}
         </p>
-        <h1 className="titlu-pagina">
+        <h1 className="titlu-pagina min-h-[2.08em] max-w-[5.5em]">
           {esteAdmin
             ? "Toate grupele"
             : aleMele.length === 1
               ? "Grupa mea"
               : "Grupele mele"}
         </h1>
-        <p className="mt-1 text-sm text-cenusiu">
+      </CapPagina>
+
+      {/* Marginea din dreapta lasă loc piciorului care atârnă din capul paginii. */}
+      <div className="mt-2 mb-5 min-h-20 pr-28">
+        <p className="text-sm text-cenusiu">
           {esteAdmin
             ? "Alege grupa ca să faci prezența sau să vezi istoricul."
             : aleMele.length === 0 && inlocuiri.length > 0
@@ -80,15 +86,14 @@ export default async function PaginaGrupe() {
       {cuTotiAzi.map((e) => (
         <section
           key={e.id}
-          className="mb-4 flex flex-col gap-3 rounded-[var(--radius-card)] bg-linear-to-br from-albastru to-albastru-inchis p-4 text-white shadow-[0_12px_28px_-16px_rgb(43_50_141/0.8)]"
+          className="card mb-4 flex flex-col gap-3 bg-portocaliu p-4 text-maro-inchis"
         >
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-lime uppercase">
-              <Icoana nume="calendar" marime={14} grosime={2.2} />
-              Azi, toți împreună{e.ora ? ` · ora ${e.ora}` : ""}
+            <p className="font-subtitlu text-sm font-bold">
+              Azi, toți împreună{e.ora ? `, la ora ${e.ora}` : ""}
             </p>
-            <h2 className="mt-1.5 text-lg leading-snug font-bold">{e.titlu}</h2>
-            <p className="mt-0.5 text-sm text-white/75">
+            <h2 className="cifra mt-1 text-2xl text-maro-inchis">{e.titlu}</h2>
+            <p className="mt-1 text-sm">
               {e.veniti > 0
                 ? `${e.veniti} au venit până acum.`
                 : "Prezența se face pe întâlnire, nu pe grupe."}
@@ -96,11 +101,7 @@ export default async function PaginaGrupe() {
           </div>
           <Link
             href={`/calendar/${e.id}/prezenta`}
-            className={`buton ${
-              e.veniti > 0
-                ? "border border-white/25 bg-white/10 text-white"
-                : "bg-lime text-carbune"
-            }`}
+            className="buton buton-maro"
           >
             <Icoana nume="bifa" marime={18} grosime={2.2} />
             {e.veniti > 0 ? "Continuă prezența" : "Fă prezența la întâlnire"}
@@ -109,10 +110,7 @@ export default async function PaginaGrupe() {
       ))}
 
       {grupe.length === 0 && (
-        <div className="card flex flex-col items-center gap-3 p-8 text-center text-sm text-cenusiu">
-          <span className="icoana-sectiune h-12 w-12 rounded-2xl">
-            <Icoana nume="grupe" marime={24} />
-          </span>
+        <div className="card p-5 text-sm">
           Nu ești repartizat încă la nicio grupă. Vorbește cu coordonatorul
           lucrării.
         </div>
@@ -124,7 +122,7 @@ export default async function PaginaGrupe() {
             key={g.id}
             grupa={g}
             rezumat={dupaId.get(g.id)}
-            prezentaFacuta={cuPrezentaAzi.has(g.id)}
+            nemarcatiAzi={cuPrezentaAzi.get(`${g.id}:${azi}`)?.nemarcati ?? null}
             azi={azi}
           />
         ))}
@@ -144,7 +142,7 @@ export default async function PaginaGrupe() {
                 key={g.id}
                 grupa={g}
                 rezumat={dupaId.get(g.id)}
-                prezentaFacuta={cuPrezentaAzi.has(g.id)}
+                nemarcatiAzi={cuPrezentaAzi.get(`${g.id}:${azi}`)?.nemarcati ?? null}
                 azi={azi}
               />
             ))}
@@ -159,34 +157,35 @@ export default async function PaginaGrupe() {
 function CardGrupa({
   grupa: g,
   rezumat: r,
-  prezentaFacuta,
+  nemarcatiAzi,
   azi,
 }: {
   grupa: GrupaAccesibila;
   rezumat: RezumatGrupaAdmin | undefined;
-  prezentaFacuta: boolean;
+  /** Câți n-au bifă azi: 0 = prezența e făcută, `null` = nici începută. */
+  nemarcatiAzi: number | null;
   azi: string;
 }) {
   return (
     <li
       className={`card overflow-hidden ${
-        g.prinInlocuire ? "border-dashed border-linie-tare" : ""
+        g.prinInlocuire ? "border-dashed border-portocaliu bg-hartie" : ""
       }`}
     >
       <Link href={`/grupe/${g.id}`} className="block p-4">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-lg leading-snug font-bold tracking-tight">
+              <h2 className="titlu-sectiune truncate text-xl">
                 {g.nume}
               </h2>
               {g.prinInlocuire && (
-                <span className="rounded-full bg-lime-pal px-2 py-0.5 text-[11px] font-semibold text-carbune ring-1 ring-lime">
+                <span className="rounded-md bg-turcoaz-pal px-2 py-0.5 text-[11px] font-semibold text-maro">
                   până {dataScurta(g.inlocuirePanaLa!)}
                 </span>
               )}
               {!g.activa && (
-                <span className="rounded-full bg-fundal px-2 py-0.5 text-[11px] font-semibold text-cenusiu">
+                <span className="rounded-md bg-insigna px-2 py-0.5 text-[11px] font-semibold text-cenusiu">
                   inactivă
                 </span>
               )}
@@ -211,7 +210,7 @@ function CardGrupa({
 
           {r?.alerte ? (
             <span
-              className="flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700"
+              className="flex shrink-0 items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700"
               title="Pulsiști care au lipsit de mai multe ori la rând"
             >
               <Icoana nume="alerta" marime={14} grosime={2.2} />
@@ -221,13 +220,13 @@ function CardGrupa({
             <Icoana
               nume="inainte"
               marime={20}
-              className="mt-1 shrink-0 text-cenusiu"
+              className="mt-1 shrink-0 text-portocaliu"
             />
           )}
         </div>
 
         {/* Cifrele grupei, mari, ca să le prinzi dintr-o privire. */}
-        <dl className="mt-3 grid grid-cols-3 divide-x divide-linie rounded-2xl bg-fundal py-2.5 text-center">
+        <dl className="mt-4 grid grid-cols-[auto_auto_1fr] gap-x-6">
           <Cifra valoare={String(r?.membriActivi ?? 0)} eticheta="pulsiști" />
           <Cifra
             valoare={
@@ -251,10 +250,14 @@ function CardGrupa({
       <div className="px-4 pb-4">
         <Link
           href={`/grupe/${g.id}/prezenta?data=${azi}`}
-          className={`buton w-full ${prezentaFacuta ? "buton-secundar" : "buton-principal"}`}
+          className={`buton w-full ${nemarcatiAzi === 0 ? "buton-secundar" : "buton-principal"}`}
         >
-          <Icoana nume={prezentaFacuta ? "foaie" : "bifa"} marime={18} grosime={2.1} />
-          {prezentaFacuta ? "Modifică prezența de azi" : "Fă prezența de azi"}
+          <Icoana nume="bifa" marime={18} grosime={2.1} />
+          {nemarcatiAzi === null
+            ? "Fă prezența de azi"
+            : nemarcatiAzi === 0
+              ? "Prezența de azi e făcută"
+              : `Termină prezența: ${nemarcatiAzi} ${nemarcatiAzi === 1 ? "rămas" : "rămași"}`}
         </Link>
       </div>
     </li>
@@ -264,9 +267,9 @@ function CardGrupa({
 /** O cifră din rândul de sub numele grupei: valoarea mare, eticheta dedesubt. */
 function Cifra({ valoare, eticheta }: { valoare: string; eticheta: string }) {
   return (
-    <div className="flex min-w-0 flex-col-reverse px-1.5">
-      <dt className="truncate text-[11px] text-cenusiu">{eticheta}</dt>
-      <dd className="truncate text-base font-bold text-carbune">{valoare}</dd>
+    <div className="flex min-w-0 flex-col-reverse justify-end">
+      <dt className="text-xs leading-snug text-cenusiu">{eticheta}</dt>
+      <dd className="cifra truncate text-[1.375rem]">{valoare}</dd>
     </div>
   );
 }

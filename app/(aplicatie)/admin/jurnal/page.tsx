@@ -14,6 +14,8 @@ const TEXTE: Record<string, string> = {
   deconectare: "a ieșit din aplicație",
   "prezenta:creata": "a făcut prezența",
   "prezenta:modificata": "a modificat prezența",
+  "prezenta-slujire:creata": "a făcut prezența la o slujire",
+  "prezenta-slujire:modificata": "a modificat prezența la o slujire",
   "membru:adaugat": "a adăugat un pulsist",
   "membru:modificat": "a modificat un pulsist",
   "membru:inactivat": "a marcat un pulsist ca inactiv",

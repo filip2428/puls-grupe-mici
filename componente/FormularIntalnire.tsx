@@ -187,13 +187,13 @@ export function FormularIntalnire({
  */
 function Repetare({ data }: { data: string }) {
   return (
-    <div className="rounded-xl bg-fundal px-3 py-1">
+    <div className="rounded-xl bg-insigna px-3 py-1">
       <input
         id="int-repeta"
         type="checkbox"
         name="repeta"
         value="saptamanal"
-        className="peer h-5 w-5 align-middle accent-albastru"
+        className="peer h-5 w-5 align-middle accent-portocaliu"
       />
       <label
         htmlFor="int-repeta"
@@ -234,7 +234,7 @@ function AlegerePentru({
   explicatie: string;
 }) {
   return (
-    <label className="flex min-h-14 cursor-pointer flex-col justify-center rounded-xl border border-linie-tare bg-hartie px-3 py-2 has-[:checked]:border-albastru has-[:checked]:bg-albastru/10 has-[:checked]:text-albastru has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-albastru-deschis/40">
+    <label className="flex min-h-14 cursor-pointer flex-col justify-center rounded-xl border border-linie-tare bg-hartie px-3 py-2 has-[:checked]:border-maro has-[:checked]:bg-turcoaz-pal has-[:checked]:text-maro has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-portocaliu/50">
       <input
         type="radio"
         name="pentru"

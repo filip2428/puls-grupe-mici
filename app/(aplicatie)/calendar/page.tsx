@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CapPagina, CAPURI } from "@/componente/CapPagina";
 import { Calendar } from "@/componente/Calendar";
 import { Icoana } from "@/componente/Icoane";
 import { ceruteLider } from "@/lib/auth/sesiune";
@@ -15,6 +16,7 @@ import {
 } from "@/lib/util/date";
 
 export const metadata = { title: "Calendar · Puls" };
+export const viewport = { themeColor: "#fceadc" };
 
 export default async function PaginaCalendar({
   searchParams,
@@ -57,14 +59,14 @@ export default async function PaginaCalendar({
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
+      <CapPagina {...CAPURI["/calendar"]}>
         <h1 className="titlu-pagina">Calendar</h1>
-        <p className="text-sm text-cenusiu">
+        <p className="max-w-[17rem] text-sm sm:max-w-md">
           {esteAdmin
             ? "Întâlnirile lucrării și slujirile programate. Apasă pe o zi ca s-o vezi sau să adaugi în ea."
             : "Ce are lucrarea în perioada asta și când slujește grupa ta."}
         </p>
-      </div>
+      </CapPagina>
 
       {/* Luna: înapoi, înainte, și drumul scurt înapoi la azi. */}
       <div className="flex items-center gap-2">
@@ -74,13 +76,13 @@ export default async function PaginaCalendar({
           semn="‹"
         />
         <div className="flex min-w-0 flex-1 flex-col items-center">
-          <span className="text-lg font-bold tracking-tight first-letter:uppercase">
+          <span className="cifra text-xl first-letter:uppercase">
             {lunaLizibila(luna)}
           </span>
           {luna !== lunaAcum() && (
             <Link
               href="/calendar"
-              className="-my-1.5 inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold text-albastru"
+              className="-my-1.5 inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-bold text-maro"
             >
               înapoi la azi
             </Link>

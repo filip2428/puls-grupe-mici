@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
@@ -16,6 +16,7 @@ import {
   type StarePrezenta,
 } from "@/lib/db/schema";
 import { verificaAccesGrupa } from "./acces";
+import { PAUZA_JURNAL_MS } from "./prezenta";
 import { esteLiderulEchipei, type GrupaScurta } from "./slujiri";
 
 /**
@@ -216,62 +217,85 @@ export async function foaiaSlujirii(programare: {
   return { persoane, stari };
 }
 
-/** Salvează foaia unei slujiri. Întoarce câți au fost prezenți din câți. */
-export async function salveazaPrezentaSlujire(optiuni: {
+/**
+ * Salvează ce s-a schimbat pe foaia unei slujiri.
+ *
+ * Slujirea trece drept făcută (`prezentaMarcataLa`) abia când toți de pe
+ * listă au o bifă: foaia se salvează la fiecare atingere, iar una începută
+ * și lăsată la jumătate trebuie să rămână la „de completat".
+ */
+export async function salveazaSchimbarileSlujirii(optiuni: {
   programareId: number;
   liderId: number;
-  nota: string | null;
+  /** Lipsă = neatinsă. */
+  nota?: string | null;
+  /** Doar bifele atinse acum. */
   stari: Record<string, StarePrezenta>;
-}): Promise<{ prezenti: number; total: number; eraNoua: boolean }> {
-  const { programareId, liderId, nota, stari } = optiuni;
+  /** Cine e pe listă acum - doar bifele lor se primesc și se păstrează. */
+  peLista: number[];
+}): Promise<{ eraNoua: boolean; deJurnal: boolean }> {
+  const { programareId, liderId, nota, stari, peLista } = optiuni;
+  const valide = new Set(peLista);
+  const bife = Object.entries(stari)
+    .map(([id, stare]) => ({ programareId, membruId: Number(id), stare }))
+    .filter((b) => valide.has(b.membruId));
 
-  const [inainte] = await db
-    .select({ marcataLa: programariSlujire.prezentaMarcataLa })
-    .from(programariSlujire)
-    .where(eq(programariSlujire.id, programareId));
-  const eraNoua = !inainte?.marcataLa;
+  return db.transaction(async (tx) => {
+    const [inainte] = await tx
+      .select({
+        marcataLa: programariSlujire.prezentaMarcataLa,
+        marcataDeId: programariSlujire.prezentaMarcataDeId,
+      })
+      .from(programariSlujire)
+      .where(eq(programariSlujire.id, programareId));
 
-  const perechi = Object.entries(stari).map(([id, stare]) => ({
-    membruId: Number(id),
-    stare,
-  }));
+    if (bife.length > 0) {
+      await tx
+        .insert(prezenteSlujire)
+        .values(bife)
+        .onConflictDoUpdate({
+          target: [prezenteSlujire.programareId, prezenteSlujire.membruId],
+          set: { stare: sql`excluded.stare` },
+        });
+    }
 
-  await db.transaction(async (tx) => {
+    // Dispar bifele celor scoși de pe listă între timp.
+    if (peLista.length > 0) {
+      await tx
+        .delete(prezenteSlujire)
+        .where(
+          and(
+            eq(prezenteSlujire.programareId, programareId),
+            notInArray(prezenteSlujire.membruId, peLista),
+          ),
+        );
+    }
+
+    const marcate = await tx
+      .select({ id: prezenteSlujire.membruId })
+      .from(prezenteSlujire)
+      .where(eq(prezenteSlujire.programareId, programareId));
+    const eFacuta =
+      !!inainte?.marcataLa ||
+      (peLista.length > 0 && marcate.length === peLista.length);
+
     await tx
       .update(programariSlujire)
       .set({
-        prezentaMarcataDeId: liderId,
-        prezentaMarcataLa: new Date(),
         prezentaNota: nota,
+        prezentaMarcataDeId: liderId,
+        prezentaMarcataLa: eFacuta ? new Date() : null,
       })
       .where(eq(programariSlujire.id, programareId));
 
-    /*
-      Ștergem tot și rescriem, în loc să căutăm ce s-a schimbat. O foaie are
-      zeci de rânduri, nu mii, iar așa dispar singure și bifele celor scoși
-      de pe listă între timp. Totul într-o tranzacție, deci nimeni nu vede
-      foaia goală la mijloc.
-    */
-    await tx
-      .delete(prezenteSlujire)
-      .where(eq(prezenteSlujire.programareId, programareId));
-
-    if (perechi.length > 0) {
-      await tx.insert(prezenteSlujire).values(
-        perechi.map((p) => ({
-          programareId,
-          membruId: p.membruId,
-          stare: p.stare,
-        })),
-      );
-    }
+    const eraNoua = !inainte?.marcataLa && eFacuta;
+    const deJurnal =
+      eraNoua ||
+      (!!inainte?.marcataLa &&
+        (inainte.marcataDeId !== liderId ||
+          Date.now() - inainte.marcataLa.getTime() > PAUZA_JURNAL_MS));
+    return { eraNoua, deJurnal };
   });
-
-  return {
-    prezenti: perechi.filter((p) => p.stare === "prezent").length,
-    total: perechi.length,
-    eraNoua,
-  };
 }
 
 /** Dintr-o listă de programări, care au deja prezența făcută. */

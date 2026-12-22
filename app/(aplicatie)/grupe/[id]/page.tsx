@@ -20,6 +20,7 @@ import {
   grupa as iaGrupa,
   intalniriGrupei,
   membriGrupei,
+  prezentaPeZile,
   pulsistiFaraGrupa,
 } from "@/lib/interogari/grupe";
 import { programariGrupei, slujiriDeCompletat } from "@/lib/interogari/slujiri";
@@ -27,6 +28,7 @@ import { alerteAbsenteGrupa } from "@/lib/interogari/statistici";
 import { avansulPulsistilor, portiuneaZilei } from "@/lib/interogari/citire";
 import { CULORI_STARE, ETICHETE_STARE } from "@/lib/citire";
 import {
+  adaugaZile,
   dataAzi,
   dataLunga,
   dataScurta,
@@ -78,10 +80,22 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
     pulsistiFaraGrupa(),
   ]);
 
-  const [avansuri, portiuneaDeAzi] = await Promise.all([
+  /*
+    Doar serile din ultima săptămână pot fi „neterminate". Mai în urmă, cine
+    s-a mutat între timp la grupa asta ar părea uitat la toate serile vechi.
+  */
+  const serileRecente = intalniri
+    .map((i) => i.data)
+    .filter((d) => d >= adaugaZile(azi, -7));
+  const [avansuri, portiuneaDeAzi, prezenta] = await Promise.all([
     avansulPulsistilor(membri),
     portiuneaZilei(azi),
+    prezentaPeZile([grupaId], serileRecente),
   ]);
+  const nemarcatiLa = (data: string) =>
+    prezenta.get(`${grupaId}:${data}`)?.nemarcati ?? null;
+  const nemarcatiAzi = nemarcatiLa(azi);
+  const intalnireaDeAzi = intalniri.find((i) => i.data === azi);
   const stariCitire = { la_zi: 0, putin: 0, mult: 0, necompletat: 0 };
   for (const a of avansuri.values()) stariCitire[a.stare]++;
 
@@ -116,7 +130,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
           </span>
         </p>
         {acces.prinInlocuire && (
-          <p className="mt-3 rounded-2xl bg-lime-pal px-3.5 py-2.5 text-sm ring-1 ring-lime/70">
+          <p className="mt-3 rounded-2xl bg-turcoaz-pal px-3.5 py-2.5 text-sm">
             Ești aici ca <strong>înlocuitor</strong>. Prezența pe care o
             completezi apare cu numele tău.
           </p>
@@ -125,16 +139,44 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
 
       {/* Prezența */}
       <section className="card p-4">
-        <Link
-          href={`/grupe/${grupaId}/prezenta?data=${azi}`}
-          className="buton buton-principal min-h-14 w-full text-base"
-        >
-          <Icoana nume="bifa" marime={20} grosime={2.2} />
-          Fă prezența de azi
-        </Link>
-        <p className="mt-2 text-center text-xs font-medium text-cenusiu first-letter:uppercase">
-          {dataLunga(azi)}
-        </p>
+        {intalnireaDeAzi && nemarcatiAzi === 0 ? (
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-turcoaz text-maro">
+              <Icoana nume="bifa" marime={26} grosime={2.6} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">Prezența de azi e făcută</p>
+              <p className="text-sm text-cenusiu">
+                {intalnireaDeAzi.prezenti} din{" "}
+                {intalnireaDeAzi.prezenti +
+                  intalnireaDeAzi.motivati +
+                  intalnireaDeAzi.absenti}{" "}
+                prezenți
+              </p>
+            </div>
+            <Link
+              href={`/grupe/${grupaId}/prezenta?data=${azi}`}
+              className="buton buton-secundar buton-mic shrink-0"
+            >
+              Modifică
+            </Link>
+          </div>
+        ) : (
+          <>
+            <Link
+              href={`/grupe/${grupaId}/prezenta?data=${azi}`}
+              className="buton buton-principal min-h-14 w-full text-base"
+            >
+              <Icoana nume="bifa" marime={20} grosime={2.2} />
+              {nemarcatiAzi === null
+                ? "Fă prezența de azi"
+                : `Termină prezența: ${nemarcatiAzi} ${nemarcatiAzi === 1 ? "rămas" : "rămași"}`}
+            </Link>
+            <p className="mt-2 text-center text-xs font-medium text-cenusiu first-letter:uppercase">
+              {dataLunga(azi)}
+            </p>
+          </>
+        )}
 
         <form
           action={`/grupe/${grupaId}/prezenta`}
@@ -162,9 +204,9 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
         <TitluSectiune icoana="carte" className="mb-1">
           Cititul Bibliei
         </TitluSectiune>
-        <p className="mb-3 pl-12 text-xs text-cenusiu">
+        <p className="mb-3 text-xs text-cenusiu">
           planul de azi:{" "}
-          <span className="font-semibold text-carbune">
+          <span className="font-semibold text-maro">
             {portiuneaDeAzi ? portiuneaDeAzi.portiune : "zi liberă"}
           </span>
         </p>
@@ -173,7 +215,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
             {(["la_zi", "putin", "mult", "necompletat"] as const)
               .filter((s) => stariCitire[s] > 0)
               .map((s) => (
-                <li key={s} className={`rounded-full px-2 py-1 ${CULORI_STARE[s]}`}>
+                <li key={s} className={`rounded-md px-2 py-1 ${CULORI_STARE[s]}`}>
                   {stariCitire[s]} {ETICHETE_STARE[s]}
                 </li>
               ))}
@@ -189,16 +231,16 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
 
       {/* Slujiri la care nu s-a făcut încă prezența */}
       {slujiriNecompletate.length > 0 && (
-        <section className="rounded-[var(--radius-card)] border border-lime bg-lime-pal p-4">
-          <TitluSectiune icoana="slujiri" ton="lime" className="mb-1">
+        <section className="card bg-turcoaz-pal p-4">
+          <TitluSectiune icoana="slujiri" ton="maro" className="mb-1">
             {slujiriNecompletate.length === 1
               ? "O slujire așteaptă prezența"
               : `${slujiriNecompletate.length} slujiri așteaptă prezența`}
           </TitluSectiune>
-          <p className="mb-3 pl-12 text-xs text-cenusiu">
+          <p className="mb-3 text-xs text-cenusiu">
             Cine a slujit efectiv. E separată de prezența de la grupa mică.
           </p>
-          <ul className="flex flex-col divide-y divide-lime/40">
+          <ul className="flex flex-col divide-y divide-turcoaz">
             {slujiriNecompletate.map((p) => (
               <li key={p.id} className="py-3">
                 <RandProgramare programare={p} azi={azi} poateFacePrezenta />
@@ -234,18 +276,18 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
 
       {/* Cine ar trebui căutat */}
       {alerte.length > 0 && (
-        <section className="card border-red-200 bg-red-50 p-4">
+        <section className="card bg-red-50 p-4">
           <TitluSectiune icoana="alerta" ton="rosu" className="mb-1">
             <span className="text-red-800">De căutat</span>
           </TitluSectiune>
-          <p className="mb-3 pl-12 text-xs text-red-800/80">
+          <p className="mb-3 text-xs text-red-800/80">
             Au lipsit de cel puțin două ori la rând.
           </p>
           <ul className="flex flex-col gap-2">
             {alerte.map((a) => (
               <li
                 key={a.membruId}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-hartie px-3 py-2.5 shadow-sm"
+                className="flex items-center justify-between gap-3 rounded-xl bg-insigna px-3 py-2.5"
               >
                 <Link
                   href={`/membri/${a.membruId}`}
@@ -287,7 +329,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
           icoana="oameni"
           className="mb-2"
           dreapta={
-            <span className="rounded-full bg-fundal px-2.5 py-0.5 text-xs font-bold text-cenusiu">
+            <span className="rounded-md bg-insigna px-2.5 py-0.5 text-xs font-bold text-cenusiu">
               {membri.length}
             </span>
           }
@@ -317,7 +359,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
                         .join(" · ")}
                       {citit && (citit.stare === "putin" || citit.stare === "mult") && (
                         <span
-                          className={`rounded-full px-1.5 text-[11px] leading-4 ${CULORI_STARE[citit.stare]}`}
+                          className={`rounded-md px-1.5 text-[11px] leading-4 ${CULORI_STARE[citit.stare]}`}
                           title="Zile din planul de citire rămase în urmă"
                         >
                           {citit.inUrma} {citit.inUrma === 1 ? "zi" : "zile"} în urmă
@@ -332,7 +374,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
         )}
 
         <details className="mt-3 border-t border-linie pt-3">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-albastru">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-maro">
             + Adaugă un pulsist
           </summary>
           {nerepartizati.length > 0 && (
@@ -369,17 +411,16 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
       <section className="card p-4">
         <TitluSectiune
           icoana="lider"
-          ton="lime"
           className="mb-1"
           dreapta={
-            <span className="rounded-full bg-fundal px-2.5 py-0.5 text-xs font-bold text-cenusiu">
+            <span className="rounded-md bg-insigna px-2.5 py-0.5 text-xs font-bold text-cenusiu">
               {musafiri.length}
             </span>
           }
         >
           Musafiri
         </TitluSectiune>
-        <p className="mb-3 pl-12 text-xs text-cenusiu">
+        <p className="mb-3 text-xs text-cenusiu">
           Cei care au venit în vizită. Nu intră în statistici până nu îi
           primești în grupă.
         </p>
@@ -399,7 +440,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
                   href={`/membri/${m.id}`}
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-xl"
                 >
-                  <span className="avatar border border-dashed border-lime bg-lime-pal text-carbune">
+                  <span className="avatar border-2 border-dashed border-portocaliu bg-hartie">
                     {initiale(m.nume)}
                   </span>
                   <span className="min-w-0">
@@ -465,9 +506,15 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
                         ? ` · ${i.musafiri} ${i.musafiri === 1 ? "musafir" : "musafiri"}`
                         : ""}
                     </span>
+                    {!!nemarcatiLa(i.data) && (
+                      <span className="block text-xs font-semibold text-red-700">
+                        neterminată, {nemarcatiLa(i.data)}{" "}
+                        {nemarcatiLa(i.data) === 1 ? "nemarcat" : "nemarcați"}
+                      </span>
+                    )}
                   </div>
-                  <span className="shrink-0 rounded-full bg-albastru-pal px-2.5 py-1 text-sm">
-                    <span className="font-bold text-albastru">{i.prezenti}</span>
+                  <span className="shrink-0 rounded-md bg-turcoaz-pal px-2.5 py-1 text-sm">
+                    <span className="font-bold text-maro">{i.prezenti}</span>
                     <span className="text-cenusiu">
                       /{i.prezenti + i.motivati + i.absenti}
                     </span>
@@ -487,7 +534,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
         <ul className="flex flex-col gap-2 text-sm">
           {lideri.map((l) => (
             <li key={l.id} className="flex items-center gap-3">
-              <span className="avatar h-9 w-9 bg-albastru text-xs text-lime">
+              <span className="avatar h-9 w-9 bg-maro text-xs text-piersica">
                 {initiale(l.nume)}
               </span>
               <span className="font-semibold">{l.nume}</span>
@@ -503,7 +550,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
 
         {inlocuiri.length > 0 && (
           <div className="mt-4 border-t border-linie pt-3">
-            <h3 className="mb-2 text-xs font-bold text-cenusiu uppercase">
+            <h3 className="mb-2 titlu-mic">
               Înlocuiri
             </h3>
             <ul className="flex flex-col gap-1 text-sm">
@@ -535,7 +582,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
 
         {poateOrganiza && (
           <details className="mt-4 border-t border-linie pt-3">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-albastru">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-maro">
               Nu poți ajunge? Cere unui alt lider să țină locul
             </summary>
             <div className="pt-2">

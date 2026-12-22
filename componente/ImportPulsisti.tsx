@@ -49,7 +49,7 @@ export function ImportPulsisti() {
             type="file"
             accept=".xlsx"
             required
-            className="camp py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-albastru file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
+            className="camp py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-maro file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-piersica"
           />
         </div>
 
@@ -96,7 +96,7 @@ export function ImportPulsisti() {
                       <td className="py-2 pr-3">
                         {r.nume}
                         {r.status === "musafir" && (
-                          <span className="ml-2 rounded-full bg-lime/40 px-1.5 py-0.5 text-[11px]">
+                          <span className="ml-2 rounded-md bg-turcoaz-pal px-1.5 py-0.5 text-[11px]">
                             musafir
                           </span>
                         )}
@@ -106,7 +106,7 @@ export function ImportPulsisti() {
                           lua înapoi dacă îl afli după ce a plecat o poză.
                         */}
                         {!r.acordImagine && (
-                          <span className="ml-2 rounded-full bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-800">
+                          <span className="ml-2 rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-800">
                             fără acord de imagine
                           </span>
                         )}
@@ -133,7 +133,7 @@ export function ImportPulsisti() {
           )}
 
           {analiza.existenti.length > 0 && (
-            <details className="rounded-xl bg-fundal p-3">
+            <details className="rounded-xl bg-insigna p-3">
               <summary className="cursor-pointer text-sm font-medium">
                 {analiza.existenti.length === 1
                   ? "Unul e deja în aplicație - îl sar"

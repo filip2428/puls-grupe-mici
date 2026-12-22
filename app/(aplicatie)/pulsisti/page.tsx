@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Icoana, initiale } from "@/componente/Icoane";
+import { Icoana } from "@/componente/Icoane";
 import { InsignaBiserica } from "@/componente/InsignaBiserica";
 import { InsignaBotez } from "@/componente/InsignaBotez";
 import { ceruteLider } from "@/lib/auth/sesiune";
@@ -17,6 +17,7 @@ import {
   CLASE,
   FARA_GRUPA,
   etichetaClasa,
+  etichetaClasaScurta,
   etichetaSex,
 } from "@/lib/util/etichete";
 
@@ -64,13 +65,26 @@ export default async function PaginaPulsisti({
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="titlu-pagina">Pulsiști</h1>
-        <p className="text-sm text-cenusiu">
-          {vedeTot
-            ? "Toți pulsiștii, cu filtre și export."
-            : "Pulsiștii din grupele tale."}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="titlu-pagina">Pulsiști</h1>
+          <p className="text-sm text-cenusiu">
+            <span className="font-semibold text-maro tabular-nums">
+              {lista.length}
+            </span>{" "}
+            {lista.length === 1 ? "pulsist" : "pulsiști"}
+            {musafiriNr > 0 && ` · ${membriNr} membri, ${musafiriNr} musafiri`}
+            {!vedeTot && " · din grupele tale"}
+          </p>
+        </div>
+        <a
+          href={adresaExport}
+          className="buton buton-secundar buton-mic shrink-0"
+          aria-label="Descarcă lista în Excel"
+        >
+          <Icoana nume="descarca" marime={16} />
+          Excel
+        </a>
       </div>
 
       {/* Căutare și filtre */}
@@ -89,7 +103,7 @@ export default async function PaginaPulsisti({
         </div>
 
         <details open={areFiltre}>
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-albastru">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-maro">
             Filtre
           </summary>
 
@@ -266,98 +280,114 @@ export default async function PaginaPulsisti({
         </details>
       </form>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-cenusiu">
-          <span className="font-semibold text-carbune">{lista.length}</span>{" "}
-          {lista.length === 1 ? "pulsist" : "pulsiști"}
-          {musafiriNr > 0 && ` · ${membriNr} membri, ${musafiriNr} musafiri`}
-        </p>
-        <a href={adresaExport} className="buton buton-secundar buton-mic">
-          <Icoana nume="descarca" marime={15} />
-          Descarcă în Excel
-        </a>
-      </div>
+      {lista.length > 0 && (
+        <div className="card overflow-hidden">
+          {/* Capul de tabel, doar unde încap coloanele. Pe telefon rândul se citește singur. */}
+          <div
+            aria-hidden
+            className="hidden items-center border-b border-linie bg-insigna text-xs font-semibold text-cenusiu sm:flex"
+          >
+            <div className={`flex-1 px-4 py-2.5 ${COLOANE}`}>
+              <span>Nume</span>
+              <span>Biserica · botez</span>
+              <span className="text-right">Prezență</span>
+            </div>
+            <span className="w-28 pr-4 text-right">Sună</span>
+          </div>
 
-      <ul className="flex flex-col gap-2">
-        {lista.map((a) => (
-          <li key={a.id} className="card overflow-hidden">
-            <Link href={`/membri/${a.id}`} className="block p-3">
-              <div className="flex items-start gap-3">
-                <span
-                  className={`avatar ${
-                    a.status === "musafir"
-                      ? "border border-dashed border-lime bg-lime-pal text-carbune"
-                      : ""
-                  } ${a.activ ? "" : "opacity-60"}`}
+          <ul className="divide-y divide-linie">
+            {lista.map((a) => (
+              <li key={a.id} className="flex items-center">
+                <Link
+                  href={`/membri/${a.id}`}
+                  className={`min-w-0 flex-1 self-stretch px-4 py-3 ${COLOANE}`}
                 >
-                  {initiale(a.nume)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-sm font-semibold">
-                      {a.nume}
+                  <span className={`min-w-0 ${a.activ ? "" : "opacity-60"}`}>
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[0.9375rem] font-bold">
+                        {a.nume}
+                      </span>
+                      {a.status === "musafir" && (
+                        <span className="shrink-0 rounded-md bg-turcoaz-pal px-1.5 py-0.5 text-[11px] font-semibold">
+                          musafir
+                        </span>
+                      )}
+                      {!a.activ && (
+                        <span className="shrink-0 rounded-md bg-insigna px-1.5 py-0.5 text-[11px] text-cenusiu">
+                          inactiv
+                        </span>
+                      )}
                     </span>
-                    {a.status === "musafir" && (
-                      <span className="rounded-full bg-lime/40 px-2 py-0.5 text-[11px] font-semibold">
-                        musafir
+                    <span className="mt-0.5 block text-xs text-cenusiu">
+                      {[
+                        a.grupaNume ?? FARA_GRUPA,
+                        etichetaClasaScurta(a.clasa),
+                        a.varsta !== null ? `${a.varsta} ani` : "",
+                        etichetaSex(a.sex),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    {(a.parinte1Nume || a.parinte2Nume) && (
+                      <span className="block text-xs text-cenusiu">
+                        părinți:{" "}
+                        {[a.parinte1Nume, a.parinte2Nume]
+                          .filter(Boolean)
+                          .join(", ")}
                       </span>
                     )}
-                    {!a.activ && (
-                      <span className="rounded-full bg-fundal px-2 py-0.5 text-[11px] text-cenusiu">
-                        inactiv
-                      </span>
-                    )}
+                  </span>
+
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:mt-0">
                     <InsignaBiserica
                       biserica={a.biserica}
                       bisericaNume={a.bisericaNume}
                     />
                     <InsignaBotez botez={a.botez} />
+                    {a.procent !== null && (
+                      <span className="text-xs text-cenusiu sm:hidden">
+                        prezență{" "}
+                        <span className="font-bold text-maro tabular-nums">
+                          {a.procent}%
+                        </span>
+                      </span>
+                    )}
                   </span>
-                  <span className="mt-0.5 block text-xs text-cenusiu">
-                    {a.grupaNume ?? FARA_GRUPA}
-                    {a.clasa ? ` · ${etichetaClasa(a.clasa)}` : ""}
-                    {a.varsta !== null ? ` · ${a.varsta} ani` : ""}
-                    {a.sex ? ` · ${etichetaSex(a.sex)}` : ""}
-                  </span>
-                  {(a.parinte1Nume || a.parinte2Nume) && (
-                    <span className="mt-0.5 block text-xs text-cenusiu">
-                      părinți: {[a.parinte1Nume, a.parinte2Nume].filter(Boolean).join(", ")}
-                    </span>
-                  )}
-                </div>
-                {a.procent !== null && (
+
                   <span
-                    className="shrink-0 rounded-full bg-albastru-pal px-2 py-0.5 text-xs font-bold text-albastru"
+                    className="hidden text-right text-sm font-bold tabular-nums sm:block"
                     title="Prezența la grupa mică"
                   >
-                    {a.procent}%
+                    {a.procent !== null ? (
+                      `${a.procent}%`
+                    ) : (
+                      <span className="font-normal text-cenusiu">–</span>
+                    )}
                   </span>
+                </Link>
+
+                {a.telefon && (
+                  <div className="flex shrink-0 justify-end pr-2 sm:w-28">
+                    <Suna
+                      numar={a.telefon}
+                      cine={a.nume}
+                      eticheta="pulsist"
+                    />
+                    {a.parinte1Telefon && (
+                      <Suna
+                        numar={a.parinte1Telefon}
+                        cine={`părintele lui ${a.nume}`}
+                        eticheta="părinte"
+                      />
+                    )}
+                  </div>
                 )}
-              </div>
-            </Link>
-            {a.telefon && (
-              <div className="flex gap-2 border-t border-linie px-3 py-2.5 pl-16">
-                <a
-                  href={`tel:${a.telefon}`}
-                  className="buton buton-secundar buton-mic"
-                >
-                  <Icoana nume="telefon" marime={15} />
-                  Sună
-                </a>
-                {a.parinte1Telefon && (
-                  <a
-                    href={`tel:${a.parinte1Telefon}`}
-                    className="buton buton-secundar buton-mic"
-                  >
-                    <Icoana nume="telefon" marime={15} />
-                    Sună părintele
-                  </a>
-                )}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+                {!a.telefon && <div className="hidden w-28 sm:block" />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {lista.length === 0 && (
         <div className="card p-6 text-center text-sm text-cenusiu">
@@ -365,6 +395,35 @@ export default async function PaginaPulsisti({
         </div>
       )}
     </div>
+  );
+}
+
+/** Coloanele listei de la tabletă în sus; pe telefon, totul stă unul sub altul. */
+const COLOANE =
+  "sm:grid sm:grid-cols-[minmax(0,1fr)_11rem_4.5rem] sm:items-center sm:gap-4";
+
+/**
+ * Butonul de sunat din rând. Eticheta de sub iconiță spune la cine sună:
+ * două receptoare identice, unul lângă altul, ar fi o ghicitoare.
+ */
+function Suna({
+  numar,
+  cine,
+  eticheta,
+}: {
+  numar: string;
+  cine: string;
+  eticheta: string;
+}) {
+  return (
+    <a
+      href={`tel:${numar}`}
+      aria-label={`Sună: ${cine}`}
+      className="flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] leading-none text-cenusiu"
+    >
+      <Icoana nume="telefon" marime={19} className="text-maro" />
+      {eticheta}
+    </a>
   );
 }
 

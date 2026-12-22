@@ -11,19 +11,28 @@ import { Icoana, type NumeIcoana } from "@/componente/Icoane";
  * Bara de navigare de jos - locul unde ajunge degetul mare pe telefon.
  * Se ascunde pe foaia de prezență, ca să nu se bată cu bara de salvare.
  *
- * Arată ca tab bar-ul din iOS 26: o capsulă de sticlă care plutește peste
- * listă (stilul e în `globals.css`, la `.bara-tab`). Când derulezi în jos se
- * strânge la iconițe; când urci puțin, sau ajungi iar sus, revine.
+ * O formă maro care plutește peste listă (stilul e în `globals.css`, la
+ * `.bara-tab`). Când derulezi în jos se strânge la iconițe; când urci puțin,
+ * sau ajungi iar sus, revine.
  *
  * Cel mult cinci locuri: cu șase, etichetele ajung la 10px și degetul nimerește
  * vecinul. Setările (și „Ieși", odată cu ele) stau în antet, la inițiale -
  * e un gest rar, n-are ce căuta lângă degetul mare.
  *
- * Tabul deschis nu se recunoaște doar după culoare: are și o lentilă în
- * spate, ca să se vadă și de cine nu deosebește bine culorile. Lentila pleacă
- * spre tabul atins imediat, nu abia când a sosit pagina - așa se simte o
- * aplicație de pe telefon.
+ * Tabul deschis stă într-o bulă portocalie. Bula pleacă spre tabul atins
+ * imediat, nu abia când a sosit pagina - așa se simte o aplicație de pe
+ * telefon - și își schimbă forma pe drum, ca bulele din ghidul de brand.
  */
+
+/** Forma bulei pe fiecare loc: niciodată de două ori la fel, una lângă alta. */
+const FORME_BULA = [
+  "46% 54% 50% 50% / 58% 48% 52% 42%",
+  "54% 46% 44% 56% / 46% 56% 44% 54%",
+  "50% 50% 56% 44% / 54% 44% 56% 46%",
+  "44% 56% 48% 52% / 48% 56% 44% 52%",
+  "56% 44% 52% 48% / 56% 46% 54% 44%",
+];
+
 export function NavigareJos({ esteAdmin }: { esteAdmin: boolean }) {
   const cale = usePathname();
   // Tabul atins, ținut minte doar cât suntem încă pe pagina de unde s-a atins.
@@ -57,14 +66,19 @@ export function NavigareJos({ esteAdmin }: { esteAdmin: boolean }) {
       data-mic={mic ? "" : undefined}
     >
       <div
-        className="bara-tab-capsula sticla"
+        className="bara-tab-capsula"
         style={{ "--n": linkuri.length } as CSSProperties}
       >
         {/* Pe paginile din afara taburilor (Setări, fișa unui pulsist) lentila se stinge pe loc. */}
         <span
           aria-hidden
           className={`bara-tab-lentila ${indexActiv < 0 ? "opacity-0" : ""}`}
-          style={{ "--i": Math.max(indexActiv, 0) } as CSSProperties}
+          style={
+            {
+              "--i": Math.max(indexActiv, 0),
+              borderRadius: FORME_BULA[Math.max(indexActiv, 0)],
+            } as CSSProperties
+          }
         />
         <ul className="relative flex items-stretch">
           {linkuri.map((l, i) => {
@@ -76,11 +90,11 @@ export function NavigareJos({ esteAdmin }: { esteAdmin: boolean }) {
                   aria-current={esteActiv(l.href) ? "page" : undefined}
                   onClick={() => setAtins({ de: cale, href: l.href })}
                   className={`bara-tab-link relative flex flex-col items-center justify-center gap-0.5 rounded-full px-1 text-xs active:scale-[0.92] ${
-                    activ ? "font-bold text-albastru" : "font-medium text-carbune/70"
+                    activ ? "text-maro-inchis" : ""
                   }`}
                 >
                   <DunguliteAsteptare />
-                  <Icoana nume={l.icoana} marime={22} grosime={activ ? 2 : 1.7} />
+                  <Icoana nume={l.icoana} marime={24} grosime={activ ? 2.4 : 2} />
                   <span className="bara-tab-eticheta">{l.text}</span>
                 </Link>
               </li>
@@ -142,7 +156,7 @@ function DunguliteAsteptare() {
   return (
     <span
       aria-hidden
-      className={`absolute inset-x-5 top-1 h-0.5 rounded-full bg-albastru transition-opacity duration-150 ${
+      className={`absolute inset-x-5 top-1 h-0.5 rounded-full bg-maro-inchis transition-opacity duration-150 ${
         pending ? "opacity-100" : "opacity-0"
       }`}
     />

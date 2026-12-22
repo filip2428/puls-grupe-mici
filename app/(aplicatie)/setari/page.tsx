@@ -22,11 +22,11 @@ export const metadata = { title: "Setări · Puls" };
 
 /* Iconița fiecărui fel de notificare - desenată, nu emoji: arată la fel pe orice telefon. */
 const ICOANE: Record<string, { icoana: NumeIcoana; ton: string }> = {
-  zi_nastere: { icoana: "tort", ton: "bg-lime-pal text-carbune" },
-  slujire: { icoana: "slujiri", ton: "bg-albastru-deschis/15 text-albastru" },
-  prezenta: { icoana: "foaie", ton: "bg-albastru-pal text-albastru" },
-  rezumat: { icoana: "grafic", ton: "bg-albastru-pal text-albastru" },
-  citire: { icoana: "carte", ton: "bg-albastru-pal text-albastru" },
+  zi_nastere: { icoana: "tort", ton: "bg-portocaliu text-maro-inchis" },
+  slujire: { icoana: "slujiri", ton: "bg-turcoaz text-maro" },
+  prezenta: { icoana: "foaie", ton: "bg-turcoaz text-maro" },
+  rezumat: { icoana: "grafic", ton: "bg-insigna text-maro" },
+  citire: { icoana: "carte", ton: "bg-insigna text-maro" },
 };
 
 export default async function PaginaSetari() {
@@ -43,7 +43,7 @@ export default async function PaginaSetari() {
       <div className="flex items-center gap-4">
         <span
           className={`avatar h-14 w-14 text-lg ${
-            lider.rol === "admin" ? "bg-albastru text-lime" : ""
+            lider.rol === "admin" ? "bg-maro text-piersica" : ""
           }`}
         >
           {initiale(lider.nume)}
@@ -67,7 +67,7 @@ export default async function PaginaSetari() {
           className="mb-3"
           dreapta={
             necitite > 0 ? (
-              <span className="shrink-0 rounded-full bg-albastru px-2.5 py-0.5 text-[11px] font-bold text-white">
+              <span className="shrink-0 rounded-md bg-portocaliu px-2.5 py-0.5 text-xs font-bold text-maro-inchis">
                 {necitite} {necitite === 1 ? "nouă" : "noi"}
               </span>
             ) : null
@@ -112,7 +112,7 @@ export default async function PaginaSetari() {
                   <div className="flex items-start gap-3">
                     <span
                       className={`icoana-sectiune h-9 w-9 ${
-                        ICOANE[n.tip]?.ton ?? "bg-fundal text-cenusiu"
+                        ICOANE[n.tip]?.ton ?? "bg-insigna text-cenusiu"
                       }`}
                     >
                       <Icoana
@@ -137,7 +137,7 @@ export default async function PaginaSetari() {
                     {!n.citita && (
                       <span
                         aria-label="necitită"
-                        className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-albastru"
+                        className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-portocaliu"
                       />
                     )}
                   </div>
@@ -177,7 +177,7 @@ export default async function PaginaSetari() {
         <TitluSectiune icoana="telefon" className="mb-1">
           Notificări pe telefon
         </TitluSectiune>
-        <p className="mb-4 pl-12 text-xs text-cenusiu">
+        <p className="mb-4 text-xs text-cenusiu">
           Îți sună telefonul când se întâmplă ceva la grupa ta, chiar dacă
           aplicația e închisă.
         </p>
@@ -195,7 +195,7 @@ export default async function PaginaSetari() {
         <TitluSectiune icoana="setari" className="mb-1">
           {arataEmail ? "Ce afli și pe email" : "Ce vrei să afli"}
         </TitluSectiune>
-        <p className="mb-4 pl-12 text-xs text-cenusiu">
+        <p className="mb-4 text-xs text-cenusiu">
           {arataEmail
             ? "Bifele hotărăsc ce primești, și pe telefon și pe email."
             : "Bifele hotărăsc ce ajunge pe telefon. Ce nu bifezi nu te mai caută."}
@@ -215,10 +215,10 @@ export default async function PaginaSetari() {
       </section>
 
       <section className="card p-4">
-        <TitluSectiune icoana="lider" ton="gri" className="mb-1">
+        <TitluSectiune icoana="lider" className="mb-1">
           Codul tău de acces
         </TitluSectiune>
-        <p className="mb-3 pl-12 text-xs text-cenusiu">
+        <p className="mb-3 text-xs text-cenusiu">
           Codul nu se poate vedea din nou - dacă l-ai pierdut, cere-i
           coordonatorului să genereze altul.
         </p>

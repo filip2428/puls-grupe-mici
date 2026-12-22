@@ -50,13 +50,13 @@ export default async function PaginaSiguranta() {
               {destinatari.join(", ")}.
             </p>
           ) : (
-            <p className="mb-3 rounded-xl bg-lime/25 px-3 py-2 text-xs">
+            <p className="mb-3 rounded-xl bg-turcoaz-pal px-3 py-2 text-xs">
               Niciun administrator nu are adresa de email scrisă, deci copia n-are
               unde să plece. Pune-ți adresa din Setări.
             </p>
           )
         ) : (
-          <p className="mb-3 rounded-xl bg-lime/25 px-3 py-2 text-xs">
+          <p className="mb-3 rounded-xl bg-turcoaz-pal px-3 py-2 text-xs">
             Trimiterea pe email nu e încă pornită pe server (EMAIL_PORNIT=da, după
             ce domeniul e verificat în Resend). Până atunci, descarcă copia de
             mână, măcar o dată pe lună.

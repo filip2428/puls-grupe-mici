@@ -101,7 +101,7 @@ export function FormularSetari({
               name={t.camp}
               value="da"
               defaultChecked={initial[t.camp]}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-albastru"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-portocaliu"
             />
             <span className="min-w-0">
               <span className="block text-sm font-medium">{t.titlu}</span>

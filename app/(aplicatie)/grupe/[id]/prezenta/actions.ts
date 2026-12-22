@@ -8,41 +8,35 @@ import { z } from "zod";
 import { ceruteLider } from "@/lib/auth/sesiune";
 import { scrieAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { intalniri, membri } from "@/lib/db/schema";
+import { intalniri, membri, type StarePrezenta } from "@/lib/db/schema";
 import { verificaAccesGrupa } from "@/lib/interogari/acces";
-import { salveazaPrezenta } from "@/lib/interogari/prezenta";
+import { salveazaSchimbarile } from "@/lib/interogari/prezenta";
 import {
   pierderiIntalnire,
   stergeIntalnireDefinitiv,
 } from "@/lib/interogari/stergere";
 import { dataAzi, esteDataValida } from "@/lib/util/date";
 
-export type StarePrezentaFormular = {
-  eroare?: string;
-  salvatLa?: number;
-  prezenti?: number;
-  total?: number;
+/** Ce s-a schimbat pe foaie de la ultima salvare. */
+export type SchimbariFoaie = {
+  stari: Record<string, StarePrezenta>;
+  /** `subiect`, `nota` - doar dacă s-a scris în ele. */
+  texte: Record<string, string>;
 };
+
+const text = (maxim: number) =>
+  z
+    .string()
+    .trim()
+    .max(maxim)
+    .transform((v) => (v ? v : null))
+    .optional();
 
 const schema = z.object({
   data: z.string().refine(esteDataValida, "Data nu e validă."),
-  subiect: z
-    .string()
-    .trim()
-    .max(120)
-    .optional()
-    .transform((v) => (v ? v : null)),
-  nota: z
-    .string()
-    .trim()
-    .max(2000)
-    .optional()
-    .transform((v) => (v ? v : null)),
-  numarInvitati: z.coerce.number().int().min(0).max(200).default(0),
-  stari: z.record(
-    z.string(),
-    z.enum(["prezent", "absent", "motivat"]),
-  ),
+  subiect: text(120),
+  nota: text(2000),
+  stari: z.record(z.string(), z.enum(["prezent", "absent", "motivat"])),
 });
 
 export type StareMusafir = {
@@ -121,64 +115,50 @@ export async function stergeIntalnirea(grupaId: number, data: string) {
   redirect(`/grupe/${grupaId}`);
 }
 
-/** Salvează foaia de prezență a unei grupe pentru o zi. */
-export async function salveazaFoaia(
+/**
+ * Salvează ce s-a atins pe foaia de prezență a unei grupe.
+ *
+ * Se cheamă singură la fiecare bifă. Întoarce `eroare` doar când liderul
+ * chiar trebuie să știe ceva; altfel, obiect gol = salvat.
+ */
+export async function salveazaBifele(
   grupaId: number,
-  _stare: StarePrezentaFormular,
-  formData: FormData,
-): Promise<StarePrezentaFormular> {
+  data: string,
+  schimbari: SchimbariFoaie,
+): Promise<{ eroare?: string }> {
   const lider = await ceruteLider();
   const acces = await verificaAccesGrupa(lider, grupaId);
-  if (!acces.permis) return { eroare: "Nu ai acces la grupa asta." };
-
-  let stariBrute: unknown;
-  try {
-    stariBrute = JSON.parse(String(formData.get("stari") ?? "{}"));
-  } catch {
-    return { eroare: "Nu am putut citi prezența. Reîncarcă pagina." };
-  }
+  if (!acces.permis) return { eroare: "Nu mai ai acces la grupa asta." };
 
   const rezultat = schema.safeParse({
-    data: formData.get("data"),
-    subiect: formData.get("subiect"),
-    nota: formData.get("nota"),
-    numarInvitati: formData.get("numarInvitati") || 0,
-    stari: stariBrute,
+    data,
+    ...schimbari.texte,
+    stari: schimbari.stari,
   });
   if (!rezultat.success) {
     return { eroare: rezultat.error.issues[0]?.message ?? "Date invalide." };
   }
-
   if (rezultat.data.data > dataAzi()) {
     return { eroare: "Nu poți face prezența pentru o zi din viitor." };
   }
 
-  const salvat = await salveazaPrezenta({
+  const salvat = await salveazaSchimbarile({
     grupaId,
-    data: rezultat.data.data,
     liderId: lider.id,
     prinInlocuire: acces.prinInlocuire,
-    subiect: rezultat.data.subiect,
-    nota: rezultat.data.nota,
-    numarInvitati: rezultat.data.numarInvitati,
-    stari: rezultat.data.stari,
+    ...rezultat.data,
   });
 
-  await scrieAudit(lider.id, salvat.eraNoua ? "prezenta:creata" : "prezenta:modificata", {
-    grupaId,
-    data: rezultat.data.data,
-    prezenti: salvat.prezenti,
-    total: salvat.total,
-    prinInlocuire: acces.prinInlocuire,
-  });
+  if (salvat.deJurnal) {
+    await scrieAudit(
+      lider.id,
+      salvat.eraNoua ? "prezenta:creata" : "prezenta:modificata",
+      { grupaId, data: rezultat.data.data, prinInlocuire: acces.prinInlocuire },
+    );
+  }
 
   revalidatePath(`/grupe/${grupaId}`);
   revalidatePath("/grupe");
   revalidatePath("/admin");
-
-  return {
-    salvatLa: Date.now(),
-    prezenti: salvat.prezenti,
-    total: salvat.total,
-  };
+  return {};
 }

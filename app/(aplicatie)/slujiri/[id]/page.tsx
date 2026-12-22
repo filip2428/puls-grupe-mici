@@ -53,7 +53,7 @@ export default async function PaginaEchipa({
         <h1 className="titlu-pagina flex flex-wrap items-center gap-2">
           {date.echipa.nume}
           {!date.echipa.activa && (
-            <span className="rounded-full bg-fundal px-2 py-0.5 text-xs text-cenusiu">
+            <span className="rounded-md bg-insigna px-2 py-0.5 text-xs text-cenusiu">
               arhivată
             </span>
           )}
@@ -122,7 +122,7 @@ export default async function PaginaEchipa({
         )}
 
         <details className="mt-3 border-t border-linie pt-3">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-albastru">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-maro">
             + Adaugă pe cineva aici
           </summary>
           <form
@@ -175,7 +175,7 @@ export default async function PaginaEchipa({
       {esteAdmin && (
         <section className="card p-4">
           <details>
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-albastru">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-maro">
               Modifică slujirea
             </summary>
             <div className="pt-2">

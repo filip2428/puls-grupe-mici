@@ -5,9 +5,7 @@ import {
   FormularEditareMembru,
   FormularNota,
 } from "@/componente/MembruFormulare";
-import { InsignaBiserica } from "@/componente/InsignaBiserica";
 import { InsignaAcordImagine } from "@/componente/InsignaAcordImagine";
-import { InsignaBotez } from "@/componente/InsignaBotez";
 import {
   mutaMembruDinFormular,
   scoateDinGrupa,
@@ -55,9 +53,12 @@ import {
   varsta,
 } from "@/lib/util/date";
 import {
+  etichetaBiserica,
+  etichetaBotez,
   etichetaClasa,
   etichetaGrupa,
   etichetaSex,
+  etichetaStatus,
 } from "@/lib/util/etichete";
 import {
   adaugaPrieten,
@@ -72,9 +73,9 @@ import {
 import { CampData } from "@/componente/CampData";
 
 const CULORI: Record<string, string> = {
-  prezent: "bg-albastru text-white",
-  motivat: "bg-lime text-carbune",
-  absent: "bg-carbune/15 text-carbune",
+  prezent: "bg-turcoaz-pal text-maro",
+  motivat: "bg-piersica-tare text-maro",
+  absent: "bg-insigna text-cenusiu",
 };
 
 const ETICHETE: Record<string, string> = {
@@ -181,14 +182,30 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
   const prezenteNr = istoric.filter((i) => i.stare === "prezent").length;
   const esteMusafir = m.status === "musafir";
 
-  const detalii = [
-    etichetaClasa(m.clasa),
-    ani !== null ? `${ani} ani` : "",
-    etichetaSex(m.sex),
-    // Insigna spune deja „botezat"; aici adăugăm doar când, dacă se știe.
-    m.botezatLa ? `botezat ${dataCuAn(m.botezatLa)}` : "",
-    m.activ ? "" : "inactiv",
-  ].filter(Boolean);
+  /*
+    Datele de bază, ca într-un registru. Ce lipsește se scrie „necompletat”,
+    nu se ascunde: e o întrebare nepusă încă, și aici se vede că mai e de pus.
+  */
+  const randuri: [string, string][] = [
+    ["Clasa", etichetaClasa(m.clasa)],
+    ["Vârsta", ani !== null ? `${ani} ani` : ""],
+    ["Data nașterii", m.dataNasterii ? dataCuAn(m.dataNasterii) : ""],
+    ["Sex", etichetaSex(m.sex)],
+    ["Biserica", m.biserica ? etichetaBiserica(m.biserica, date.bisericaNume) : ""],
+    [
+      "Botez",
+      m.botez
+        ? `${etichetaBotez(m.botez)}${m.botezatLa ? `, ${dataCuAn(m.botezatLa)}` : ""}`
+        : "",
+    ],
+    ["Statut", `${etichetaStatus(m.status)}${m.activ ? "" : ", inactiv"}`],
+    [
+      "Prezență",
+      istoric.length > 0
+        ? `${prezenteNr} din ultimele ${istoric.length}`
+        : "nicio întâlnire",
+    ],
+  ];
 
   return (
     <div className="flex flex-col gap-5">
@@ -213,23 +230,12 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
         <h1 className="titlu-pagina flex flex-wrap items-center gap-2">
           {m.nume}
           {esteMusafir && (
-            <span className="rounded-full bg-lime/40 px-2 py-0.5 text-xs font-semibold">
+            <span className="rounded-md bg-turcoaz-pal px-2 py-0.5 text-xs font-semibold">
               musafir
             </span>
           )}
-          <InsignaBiserica
-            biserica={m.biserica}
-            bisericaNume={date.bisericaNume}
-          />
-          <InsignaBotez botez={m.botez} />
           <InsignaAcordImagine acord={m.acordImagine} />
         </h1>
-        <p className="text-sm text-cenusiu">
-          {detalii.join(" · ")}
-          {istoric.length > 0 &&
-            `${detalii.length ? " · " : ""}prezent la ${prezenteNr} din ultimele ${istoric.length} întâlniri`}
-        </p>
-
         {(m.telefon || m.email) && (
           <div className="mt-3 flex flex-wrap gap-2">
             {m.telefon && (
@@ -259,8 +265,23 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
         )}
       </div>
 
+      <dl className="card cifre grid-cols-2 sm:grid-cols-4">
+        {randuri.map(([cheie, valoare]) => (
+          <div key={cheie} className="min-w-0">
+            <dt className="text-xs text-cenusiu">{cheie}</dt>
+            <dd
+              className={`text-[0.9375rem] break-words ${
+                valoare ? "font-semibold" : "text-cenusiu"
+              }`}
+            >
+              {valoare || "necompletat"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
       {!poateSchimba && (
-        <p className="rounded-xl bg-lime/25 px-3 py-2 text-xs">
+        <p className="rounded-xl bg-turcoaz-pal px-3 py-2 text-xs">
           Îl vezi fiindcă ai vedere peste toți pulsiștii, dar nu e în grupele
           tale. De schimbat datele, notele și prezența lui se ocupă{" "}
           {grupa ? "liderii grupei lui" : "coordonatorii"}.
@@ -286,7 +307,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
           ) : grupeDeAles.length === 0 ? (
             <p className="mt-3 text-sm text-cenusiu">
               Nu e nicio grupă activă în care să-l pui.{" "}
-              <Link href="/admin/grupe" className="text-albastru">
+              <Link href="/admin/grupe" className="link-text">
                 Fă una întâi
               </Link>
               .
@@ -320,7 +341,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="titlu-sectiune">
             {poateSchimba ? (
-              <Link href={`/grupe/${grupa.id}`} className="text-albastru">
+              <Link href={`/grupe/${grupa.id}`} className="link-text">
                 {grupa.nume}
               </Link>
             ) : (
@@ -342,7 +363,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
             <li key={l.id} className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">{l.nume}</span>
               {l.rol === "admin" && (
-                <span className="rounded-full bg-fundal px-2 py-0.5 text-[11px] text-cenusiu">
+                <span className="rounded-md bg-insigna px-2 py-0.5 text-[11px] text-cenusiu">
                   coordonator
                 </span>
               )}
@@ -368,7 +389,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
         {tinLocul.map((d) => (
           <p
             key={d.id}
-            className="mt-2 rounded-xl bg-lime/25 px-3 py-2 text-xs"
+            className="mt-2 rounded-xl bg-turcoaz-pal px-3 py-2 text-xs"
           >
             <span className="font-semibold">{d.liderNume}</span> ține locul
             până pe {dataScurta(d.panaLa)}
@@ -535,7 +556,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
                     {potVedea(p.grupaId) ? (
                       <Link
                         href={`/membri/${p.id}`}
-                        className="text-sm font-medium text-albastru"
+                        className="text-sm font-medium text-maro"
                       >
                         {p.nume}
                       </Link>
@@ -609,7 +630,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
               <li key={e.echipaId} className="flex items-center gap-2 py-2.5">
                 <Link
                   href={`/slujiri/${e.echipaId}`}
-                  className="min-w-0 flex-1 text-sm font-medium text-albastru"
+                  className="min-w-0 flex-1 text-sm font-medium text-maro"
                 >
                   {e.nume}
                   {e.rol && (
@@ -679,7 +700,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
 
         {slujiri.length > 0 && (
           <div className="mt-4 border-t border-linie pt-3">
-            <h3 className="mb-2 text-xs font-bold text-cenusiu uppercase">
+            <h3 className="mb-2 titlu-mic">
               Ce urmează
             </h3>
             <ul className="flex flex-col divide-y divide-linie">
@@ -759,7 +780,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="titlu-sectiune">Cititul Bibliei</h2>
             <span
-              className={`rounded-full px-2 py-0.5 text-xs ${CULORI_STARE[citire.avans.stare]}`}
+              className={`rounded-md px-2 py-0.5 text-xs ${CULORI_STARE[citire.avans.stare]}`}
             >
               {citire.avans.stare === "putin" || citire.avans.stare === "mult"
                 ? `${citire.avans.inUrma} ${citire.avans.inUrma === 1 ? "zi" : "zile"} în urmă`
@@ -798,7 +819,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
                   key={z.data}
                   title={`${dataNumerica(z.data)} · ${z.portiune}`}
                   className={`flex w-12 flex-col items-center rounded-lg px-1 py-1.5 text-[11px] ${
-                    z.citit ? "bg-albastru text-white" : "bg-fundal text-cenusiu"
+                    z.citit ? "bg-turcoaz-pal text-maro" : "bg-insigna text-cenusiu"
                   }`}
                 >
                   <span className="text-sm font-bold">{z.citit ? "✓" : "–"}</span>
@@ -810,7 +831,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
 
           {lider.rol === "admin" && (
             <details className="mt-3 border-t border-linie pt-3">
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-albastru">
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-maro">
                 Schimbă ziua de la care i se socotește
               </summary>
               <p className="mb-3 text-xs text-cenusiu">
@@ -834,7 +855,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
               {citire.citireDeLa && (
                 <form action={schimbaStartCitire.bind(null, membruId)} className="mt-2">
                   <input type="hidden" name="deLa" value="" />
-                  <button type="submit" className="text-xs text-albastru underline">
+                  <button type="submit" className="text-xs link-text">
                     Înapoi la regula obișnuită
                   </button>
                 </form>
@@ -885,7 +906,7 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
       {poateSchimba && (
       <section className="card p-4">
         <details>
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-albastru">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-maro">
             Modifică datele și părinții
           </summary>
           <div className="pt-2">

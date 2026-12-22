@@ -82,7 +82,7 @@ export default async function PaginaStatistici({
             <h2 className="titlu-sectiune">Prezența pe o seară</h2>
             <Link
               href="/statistici/seara"
-              className="shrink-0 text-xs font-semibold text-albastru"
+              className="link shrink-0"
             >
               toate serile
             </Link>
@@ -92,7 +92,7 @@ export default async function PaginaStatistici({
               <li key={z}>
                 <Link
                   href={`/statistici/seara?data=${z}`}
-                  className="inline-flex min-h-9 items-center rounded-full bg-fundal px-3 text-xs font-semibold text-cenusiu"
+                  className="inline-flex min-h-9 items-center rounded-lg bg-insigna px-3 text-xs font-semibold text-cenusiu"
                 >
                   {ZILE_SAPTAMANA[ziSaptamanii(z)]}, {dataScurta(z)}
                 </Link>
@@ -198,7 +198,7 @@ export default async function PaginaStatistici({
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <section className="card cifre grid-cols-2 sm:grid-cols-4">
             <Caseta valoare={String(s.rezumat.intalniri)} eticheta="întâlniri" />
             <Caseta
               valoare={
@@ -367,9 +367,9 @@ export default async function PaginaStatistici({
 /** Despărțitura dintre cifrele grupelor și cele ale întâlnirilor cu toți. */
 function TitluParte({ titlu, explicatie }: { titlu: string; explicatie: string }) {
   return (
-    <div className="border-t border-linie-tare pt-4">
-      <h2 className="text-lg font-bold">{titlu}</h2>
-      <p className="text-xs text-cenusiu">{explicatie}</p>
+    <div className="pt-5">
+      <h2 className="font-subtitlu text-xl font-bold">{titlu}</h2>
+      <p className="mt-1 text-sm text-cenusiu">{explicatie}</p>
     </div>
   );
 }
@@ -410,7 +410,7 @@ function SectiuneCuToti({
 
   return (
     <>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section className="card cifre grid-cols-2 sm:grid-cols-4">
         <Caseta valoare={String(s.rezumat.intalniri)} eticheta="întâlniri cu toți" />
         <Caseta
           valoare={String(s.rezumat.venitiInMedie ?? "-")}
@@ -519,8 +519,8 @@ function Scurtatura({
   return (
     <Link
       href={`/statistici?deLa=${deLa}&panaLa=${panaLa}`}
-      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-        activa ? "bg-albastru text-white" : "bg-fundal text-cenusiu"
+      className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+        activa ? "bg-maro text-piersica" : "bg-insigna text-cenusiu"
       }`}
     >
       {eticheta}
@@ -530,8 +530,8 @@ function Scurtatura({
 
 function Caseta({ valoare, eticheta }: { valoare: string; eticheta: string }) {
   return (
-    <div className="card p-3 text-center">
-      <div className="text-2xl font-bold text-albastru">{valoare}</div>
+    <div>
+      <div className="cifra text-2xl">{valoare}</div>
       <div className="text-xs text-cenusiu">{eticheta}</div>
     </div>
   );
@@ -624,10 +624,10 @@ function ListaOameni({
   return (
     <section
       className={
-        accent ? "rounded-2xl border border-red-100 bg-red-50/50 p-4" : "card p-4"
+        accent ? "card bg-red-50 p-4" : "card p-4"
       }
     >
-      <h2 className={`text-sm font-bold ${accent ? "text-red-800" : ""}`}>
+      <h2 className={`titlu-sectiune ${accent ? "text-red-800" : ""}`}>
         {titlu} ({oameni.length})
       </h2>
       <p
@@ -682,7 +682,7 @@ function SectiuneCitire({
             ? ` Planul de azi: ${raport.portiuneaDeAzi.portiune}.`
             : ""}
         </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="cifre grid-cols-2 rounded-xl border border-linie sm:grid-cols-4">
           <Caseta
             valoare={total.procentMediu !== null ? `${total.procentMediu}%` : "-"}
             eticheta="citit în medie"
@@ -723,13 +723,13 @@ function SectiuneCitire({
                   className="flex h-full flex-1 flex-col items-center justify-end gap-1"
                   title={`${e.laZi} la zi · ${e.putin} puțin în urmă · ${e.mult} mult în urmă`}
                 >
-                  <span className="text-[11px] font-semibold text-albastru">
+                  <span className="text-[11px] font-semibold text-maro">
                     {cati > 0 ? `${Math.round((e.laZi / cati) * 100)}%` : ""}
                   </span>
                   <div className="flex w-full flex-1 flex-col justify-end overflow-hidden rounded-t">
-                    <div className="bg-red-300" style={{ height: inaltime(e.mult) }} />
-                    <div className="bg-lime" style={{ height: inaltime(e.putin) }} />
-                    <div className="bg-albastru" style={{ height: inaltime(e.laZi) }} />
+                    <div className="bg-maro" style={{ height: inaltime(e.mult) }} />
+                    <div className="bg-portocaliu" style={{ height: inaltime(e.putin) }} />
+                    <div className="bg-turcoaz" style={{ height: inaltime(e.laZi) }} />
                   </div>
                   <span className="text-[11px] text-cenusiu">{dataScurta(e.panaLa)}</span>
                 </li>
@@ -738,13 +738,13 @@ function SectiuneCitire({
           </ul>
           <ul className="mt-3 flex flex-wrap gap-3 text-xs text-cenusiu">
             <li className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-albastru" /> la zi
+              <span className="h-2.5 w-2.5 rounded-sm bg-turcoaz" /> la zi
             </li>
             <li className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-lime" /> puțin în urmă
+              <span className="h-2.5 w-2.5 rounded-sm bg-portocaliu" /> puțin în urmă
             </li>
             <li className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-red-300" /> mult în urmă
+              <span className="h-2.5 w-2.5 rounded-sm bg-maro" /> mult în urmă
             </li>
           </ul>
           <p className="mt-2 text-xs text-cenusiu">
@@ -768,7 +768,7 @@ function SectiuneCitire({
       />
 
       {multInUrma.length > 0 && (
-        <section className="rounded-2xl border border-red-100 bg-red-50/50 p-4">
+        <section className="card bg-red-50 p-4">
           <h2 className="titlu-sectiune text-red-800">
             Mult în urmă cu cititul ({multInUrma.length})
           </h2>
@@ -790,7 +790,7 @@ function SectiuneCitire({
                     </span>
                   </span>
                   <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${CULORI_STARE.mult}`}
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${CULORI_STARE.mult}`}
                   >
                     {o.avans.inUrma} zile în urmă
                   </span>

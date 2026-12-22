@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
-import {
-  salveazaFoaiaSlujirii,
-  type StareFoaieSlujire,
-} from "@/app/(aplicatie)/slujiri/programare/[id]/prezenta/actions";
+import { salveazaBifeleSlujirii } from "@/app/(aplicatie)/slujiri/programare/[id]/prezenta/actions";
+import { BaraPrezenta, numara } from "@/componente/BaraPrezenta";
+import { Icoana } from "@/componente/Icoane";
 import { RandPrezenta } from "@/componente/RandPrezenta";
+import { useSalvareAutomata } from "@/componente/salvareAutomata";
 import type { StarePrezenta } from "@/lib/db/schema";
 import type { PersoanaDeSlujire } from "@/lib/interogari/prezenta-slujire";
 
@@ -22,44 +22,48 @@ export function FoaieSlujire({
   persoane,
   stariInitiale,
   notaInitiala,
-  existaDeja,
   numeEchipa,
+  completataDe,
+  detaliu,
+  inapoi,
 }: {
   programareId: number;
   persoane: PersoanaDeSlujire[];
   stariInitiale: Record<number, StarePrezenta>;
   notaInitiala: string | null;
-  existaDeja: boolean;
   numeEchipa: string | null;
+  /** Cine a completat-o deja, dacă a completat-o cineva. */
+  completataDe: string | null;
+  /** Ce slujire și din ce zi, pentru confirmarea de la sfârșit. */
+  detaliu: string;
+  inapoi: { href: string; text: string };
 }) {
-  const [stari, setStari] = useState<Record<number, StarePrezenta>>(
-    stariInitiale,
+  // Ca la grupa mică: doar ce s-a atins aici, peste ce vine de la server.
+  const [atinse, setAtinse] = useState<Record<number, StarePrezenta>>({});
+  const stari: Record<number, StarePrezenta | undefined> = {
+    ...stariInitiale,
+    ...atinse,
+  };
+  /*
+    Cum era când s-a deschis foaia. Pagina vine din nou de la server după
+    fiecare bifă; dacă rândul ăsta ar apărea pe parcurs, lista ar sări.
+  */
+  const [completataInainte] = useState(completataDe);
+  const [cautat, setCautat] = useState<number | null>(null);
+  const salvare = useSalvareAutomata((s) =>
+    salveazaBifeleSlujirii(programareId, s),
   );
-  const [stare, actiune, seTrimite] = useActionState<
-    StareFoaieSlujire,
-    FormData
-  >(salveazaFoaiaSlujirii.bind(null, programareId), {});
 
-  const numere = useMemo(() => {
-    const toate = persoane.map((p) => stari[p.id]);
-    return {
-      prezenti: toate.filter((v) => v === "prezent").length,
-      anuntati: toate.filter((v) => v === "motivat").length,
-      absenti: toate.filter((v) => v === "absent").length,
-      nemarcati: toate.filter((v) => v === undefined).length,
-    };
-  }, [persoane, stari]);
+  const numere = numara(
+    persoane.map((p) => p.id),
+    stari,
+  );
+  const ramasi = numere.nemarcati.length;
 
-  function seteaza(persoanaId: number, valoare: StarePrezenta) {
-    setStari((vechi) => ({ ...vechi, [persoanaId]: valoare }));
-  }
-
-  function totiPrezenti() {
-    setStari((vechi) => {
-      const noi = { ...vechi };
-      for (const p of persoane) noi[p.id] = "prezent";
-      return noi;
-    });
+  function marcheaza(noi: Record<number, StarePrezenta>) {
+    setAtinse((vechi) => ({ ...vechi, ...noi }));
+    setCautat(null);
+    salvare.noteaza({ stari: noi });
   }
 
   /*
@@ -80,17 +84,29 @@ export function FoaieSlujire({
   const dinEchipa = persoane.filter((p) => p.sursa === "echipa");
 
   return (
-    <form action={actiune} className="flex flex-col gap-4 pb-28">
-      <input type="hidden" name="stari" value={JSON.stringify(stari)} />
+    <div className="flex flex-col gap-4 pb-32">
+      {completataInainte && (
+        <p className="text-xs text-cenusiu">
+          Completată deja de {completataInainte}. Dacă schimbi ceva, se
+          salvează peste.
+        </p>
+      )}
 
-      {persoane.length > 0 && (
+      {ramasi > 0 && (
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={totiPrezenti}
+            onClick={() =>
+              marcheaza(
+                Object.fromEntries(
+                  numere.nemarcati.map((id) => [id, "prezent" as const]),
+                ),
+              )
+            }
             className="buton buton-secundar buton-mic"
           >
-            Toți au venit
+            <Icoana nume="bifa" marime={16} grosime={2.2} />
+            {ramasi === persoane.length ? "Toți prezenți" : "Restul prezenți"}
           </button>
         </div>
       )}
@@ -111,9 +127,11 @@ export function FoaieSlujire({
             {aiEi.map((p) => (
               <RandPrezenta
                 key={p.id}
+                id={p.id}
                 nume={p.nume}
                 aleasa={stari[p.id]}
-                onAlege={(v) => seteaza(p.id, v)}
+                evidentiat={cautat === p.id}
+                onAlege={(v) => marcheaza({ [p.id]: v })}
               />
             ))}
           </ul>
@@ -132,10 +150,12 @@ export function FoaieSlujire({
             {dinEchipa.map((p) => (
               <RandPrezenta
                 key={p.id}
+                id={p.id}
                 nume={p.nume}
                 aleasa={stari[p.id]}
                 punctat
-                onAlege={(v) => seteaza(p.id, v)}
+                evidentiat={cautat === p.id}
+                onAlege={(v) => marcheaza({ [p.id]: v })}
               />
             ))}
           </ul>
@@ -153,51 +173,26 @@ export function FoaieSlujire({
             className="camp min-h-24"
             maxLength={2000}
             defaultValue={notaInitiala ?? ""}
+            onChange={(e) =>
+              salvare.noteaza({ texte: { nota: e.target.value } }, 900)
+            }
+            onBlur={() => void salvare.salveaza()}
             placeholder="Cum s-au descurcat, ce a mers, ce ai observat..."
           />
         </div>
       )}
 
-      {/* Bara de salvare, lipită jos - la fel ca la grupa mică. */}
-      <div className="bara-jos">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold text-albastru">
-              {numere.prezenti} au venit
-            </span>
-            <span className="text-cenusiu">
-              {" "}
-              · {numere.anuntati} anunțați · {numere.absenti} absenți
-            </span>
-            {numere.nemarcati > 0 && (
-              <span className="block text-xs text-red-600">
-                {numere.nemarcati} nemarcați
-              </span>
-            )}
-            {stare.eroare && (
-              <span className="block text-xs text-red-700">{stare.eroare}</span>
-            )}
-            {stare.salvatLa && !stare.eroare && (
-              <span className="block text-xs text-green-700">
-                Salvat. {stare.prezenti} au venit din {stare.total}.
-              </span>
-            )}
-          </div>
-          <button
-            type="submit"
-            disabled={
-              seTrimite || persoane.length === 0 || numere.nemarcati > 0
-            }
-            className="buton buton-principal shrink-0"
-          >
-            {seTrimite
-              ? "Salvez..."
-              : existaDeja
-                ? "Salvează"
-                : "Salvează prezența"}
-          </button>
-        </div>
-      </div>
-    </form>
+      {persoane.length > 0 && (
+        <BaraPrezenta
+          numere={numere}
+          stare={salvare.stare}
+          eroare={salvare.eroare}
+          salveaza={salvare.salveaza}
+          detaliu={detaliu}
+          inapoi={inapoi}
+          onArata={setCautat}
+        />
+      )}
+    </div>
   );
 }

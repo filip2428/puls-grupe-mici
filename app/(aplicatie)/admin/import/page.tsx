@@ -36,15 +36,15 @@ export default async function PaginaImport() {
         </a>
 
         <div className="mt-4 border-t border-linie pt-3">
-          <p className="text-xs font-bold text-cenusiu uppercase">Coloanele</p>
+          <p className="titlu-mic">Coloanele</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {COLOANE.map((c) => (
               <li
                 key={c.cheie}
-                className={`rounded-full px-2 py-1 text-xs ${
+                className={`rounded-md px-2 py-1 text-xs ${
                   c.obligatoriu
-                    ? "bg-albastru/10 font-medium text-albastru"
-                    : "bg-fundal text-cenusiu"
+                    ? "bg-turcoaz-pal font-medium text-maro"
+                    : "bg-insigna text-cenusiu"
                 }`}
               >
                 {c.titlu}
@@ -58,7 +58,7 @@ export default async function PaginaImport() {
           <p className="mt-1 text-xs text-cenusiu">
             <span className="font-medium">Grupa se poate lăsa goală.</span> Cine
             intră fără grupă așteaptă la{" "}
-            <Link href="/admin/nerepartizati" className="text-albastru">
+            <Link href="/admin/nerepartizati" className="link-text">
               Nerepartizați
             </Link>
             , unde îi dai grupa pe blocuri - de obicei e mai ușor decât s-o scrii
@@ -68,7 +68,7 @@ export default async function PaginaImport() {
       </section>
 
       {active.length === 0 ? (
-        <section className="card border-red-100 bg-red-50/50 p-4 text-sm text-red-800">
+        <section className="card bg-red-50 p-4 text-sm text-red-800">
           Nu ai nicio grupă activă. Creează întâi grupele, apoi importă
           pulsiștii - în fișier fiecare rând trebuie să spună din ce grupă
           face parte.
@@ -92,7 +92,7 @@ export default async function PaginaImport() {
               {active.map((g) => (
                 <li
                   key={g.id}
-                  className="rounded-full bg-fundal px-2 py-1 text-xs"
+                  className="rounded-md bg-insigna px-2 py-1 text-xs"
                 >
                   {g.nume}
                 </li>

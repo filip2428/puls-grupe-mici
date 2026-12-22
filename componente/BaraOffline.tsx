@@ -16,7 +16,7 @@ export function BaraOffline() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-30 bg-carbune px-4 py-1.5 text-center text-xs font-medium text-white"
+      className="sticky top-0 z-30 bg-maro px-4 py-1.5 text-center text-xs font-medium text-piersica"
     >
       Nu ai semnal. Ce bifezi acum se trimite singur când revine netul.
     </div>

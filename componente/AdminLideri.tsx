@@ -11,8 +11,8 @@ import {
 /** Caseta în care apare codul de acces, imediat după ce a fost generat. */
 function CasetaCod({ cod, nume }: { cod: string; nume?: string }) {
   return (
-    <div className="mt-3 rounded-xl border border-lime bg-lime/15 p-4 text-center">
-      <p className="text-xs text-carbune">
+    <div className="mt-3 rounded-xl bg-turcoaz-pal p-4 text-center">
+      <p className="text-xs text-maro">
         Codul {nume ? `pentru ${nume}` : ""} - notează-l acum, nu mai poate fi
         văzut după ce pleci de pe pagină.
       </p>

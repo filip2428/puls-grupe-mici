@@ -11,6 +11,8 @@ import {
   type RezultatBifa,
   type RezultatMusafir,
 } from "@/app/(aplicatie)/calendar/[id]/prezenta/actions";
+import { Icoana } from "@/componente/Icoane";
+import { PrezentaFacuta } from "@/componente/PrezentaFacuta";
 import type { PersoanaLaIntalnire } from "@/lib/interogari/prezenta-eveniment";
 import { normalizeaza } from "@/lib/util/text";
 
@@ -42,8 +44,11 @@ export function FoaieIntalnire({
   persoane,
   venitInitial,
   grupeleMele,
+  detaliu: detaliuIntalnire,
 }: {
   evenimentId: number;
+  /** Ce întâlnire și din ce zi, pentru confirmarea de la sfârșit. */
+  detaliu: string;
   persoane: PersoanaLaIntalnire[];
   venitInitial: number[];
   /** Grupele liderului, puse primele pe listă. Gol la admin. */
@@ -74,6 +79,11 @@ export function FoaieIntalnire({
   );
   const numarator = useRef(0);
   const [eroare, setEroare] = useState<string | null>(null);
+  /*
+    A apăsat „Gata". Confirmarea apare abia când nu mai e nicio bifă pe drum;
+    dacă una nu s-a salvat, se renunță la ea și rămâne eroarea.
+  */
+  const [vreaGata, setVreaGata] = useState(false);
 
   const [adaugati, setAdaugati] = useState<PersoanaLaIntalnire[]>([]);
   const [cautare, setCautare] = useState("");
@@ -125,7 +135,10 @@ export function FoaieIntalnire({
       const cunoscuti = new Set(toate.map((p) => p.id));
       if (r.venit.some((v) => !cunoscuti.has(v))) router.refresh();
     }
-    if (r.eroare) setEroare(r.eroare);
+    if (r.eroare) {
+      setEroare(r.eroare);
+      setVreaGata(false);
+    }
     setAsteptare((m) => {
       if (m.get(id)?.nr !== nr) return m;
       const fara = new Map(m);
@@ -196,14 +209,14 @@ export function FoaieIntalnire({
 
   return (
     <div className="flex flex-col gap-4 pb-32">
-      <p className="rounded-xl bg-albastru/10 px-3 py-2 text-xs text-albastru">
+      <p className="rounded-xl bg-turcoaz-pal px-3 py-2 text-xs text-maro">
         Atinge numele celor care au venit. Fiecare bifă se salvează pe loc, iar
         ce bifează alți lideri în același timp se adună cu ale tale.
       </p>
 
       {/* Căutarea rămâne sus cât derulezi - la ușă cauți, nu derulezi. */}
       {/* 57px = antetul aplicației (h-14) plus linia lui de jos. */}
-      <div className="sticky top-[57px] z-10 -mx-4 flex flex-col gap-2 bg-fundal/95 px-4 py-2 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-fundal px-4 py-2">
         <input
           type="search"
           className="camp"
@@ -214,7 +227,7 @@ export function FoaieIntalnire({
           enterKeyHint="search"
           autoComplete="off"
         />
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-hartie p-1">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-insigna p-1">
           {FILTRE.map((f) => (
             <button
               key={f.valoare}
@@ -223,7 +236,7 @@ export function FoaieIntalnire({
               aria-pressed={filtru === f.valoare}
               className={`min-h-9 rounded-lg px-1 text-xs font-semibold ${
                 filtru === f.valoare
-                  ? "bg-albastru text-white"
+                  ? "bg-maro text-piersica"
                   : "text-cenusiu"
               }`}
             >
@@ -326,7 +339,7 @@ export function FoaieIntalnire({
       <div className="bara-jos">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold text-albastru">
+            <span className="font-semibold text-maro">
               {veniti.length} au venit
             </span>
             {musafiriVeniti > 0 && (
@@ -345,18 +358,60 @@ export function FoaieIntalnire({
                   : "Se salvează..."}
               </span>
             ) : (
-              <span className="block text-xs text-green-700">
-                Totul e salvat.
+              <span className="flex items-center gap-1 text-xs font-semibold text-maro">
+                <Icoana nume="bifa" marime={14} grosime={2.6} />
+                Totul e salvat
               </span>
             )}
           </div>
-          <form action={inchidePrezenta.bind(null, evenimentId)}>
-            <button type="submit" className="buton buton-principal shrink-0">
-              Gata
+          {veniti.length === 0 ? (
+            // N-a bifat pe nimeni: n-avem ce confirma, doar ieșim.
+            <form action={inchidePrezenta.bind(null, evenimentId)}>
+              <button type="submit" className="buton buton-secundar shrink-0">
+                Înapoi
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setVreaGata(true)}
+              disabled={vreaGata}
+              className="buton buton-principal shrink-0"
+            >
+              {vreaGata && asteptare.size > 0 ? "Se salvează..." : "Gata"}
             </button>
-          </form>
+          )}
         </div>
       </div>
+
+      {vreaGata && asteptare.size === 0 && (
+        <PrezentaFacuta
+          titlu="Prezența e făcută"
+          detaliu={detaliuIntalnire}
+          cifre={[
+            {
+              valoare: veniti.length,
+              eticheta: veniti.length === 1 ? "a venit" : "au venit",
+            },
+            ...(musafiriVeniti > 0
+              ? [
+                  {
+                    valoare: musafiriVeniti,
+                    eticheta: musafiriVeniti === 1 ? "musafir" : "musafiri",
+                  },
+                ]
+              : []),
+          ]}
+          onModifica={() => setVreaGata(false)}
+          iesire={
+            <form action={inchidePrezenta.bind(null, evenimentId)}>
+              <button type="submit" className="buton buton-principal w-full">
+                Înapoi în calendar
+              </button>
+            </form>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -423,7 +478,7 @@ function RandVenit({
         aria-pressed={venit}
         className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-colors ${
           venit
-            ? "border-albastru bg-albastru/10"
+            ? "border-turcoaz bg-turcoaz-pal"
             : "border-linie bg-hartie"
         } ${punctat && !venit ? "border-dashed" : ""}`}
       >
@@ -431,7 +486,7 @@ function RandVenit({
           aria-hidden
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
             venit
-              ? "border-albastru bg-albastru text-white"
+              ? "border-turcoaz bg-turcoaz text-maro"
               : "border-linie-tare bg-hartie"
           }`}
         >
@@ -529,7 +584,7 @@ function FormularMusafir({
       {eroare && <p className="text-sm text-red-700">{eroare}</p>}
 
       {dublura ? (
-        <div className="flex flex-col gap-2 rounded-xl bg-lime/25 p-3 text-sm">
+        <div className="flex flex-col gap-2 rounded-xl bg-turcoaz-pal p-3 text-sm">
           <p>
             Pe listă e deja <strong>{dublura.nume}</strong> (
             {[dublura.grupaNume ?? "fără grupă", dublura.musafir ? "musafir" : ""]

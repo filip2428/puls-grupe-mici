@@ -50,7 +50,7 @@ export function ImportPlanCitire({ existaPlan }: { existaPlan: boolean }) {
             type="file"
             accept=".xlsx"
             required
-            className="camp py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-albastru file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
+            className="camp py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-maro file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-piersica"
           />
         </div>
         <div>
@@ -94,7 +94,7 @@ export function ImportPlanCitire({ existaPlan }: { existaPlan: boolean }) {
               </p>
               <ul className="flex flex-wrap gap-1.5">
                 {carti.map((c) => (
-                  <li key={c} className="rounded-full bg-fundal px-2 py-1 text-xs">
+                  <li key={c} className="rounded-md bg-insigna px-2 py-1 text-xs">
                     {c}
                   </li>
                 ))}

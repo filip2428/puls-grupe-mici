@@ -1,3 +1,9 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
+import { CapPagina, CAPURI } from "@/componente/CapPagina";
+
 /**
  * Scheletele - ce se vede în locul conținutului, cât timp vin datele.
  *
@@ -22,8 +28,23 @@ export function Schija({
   return <div className={`schelet ${inaltime} ${latime} ${clasa}`} />;
 }
 
-/** Titlul paginii plus rândul de explicație de sub el. */
+/**
+ * Titlul paginii plus rândul de explicație de sub el. Paginile din bara de jos
+ * își primesc pe loc zona de culoare, cu desenul ei: aia nu vine din baza de
+ * date, deci n-are de ce să se aștepte după ea.
+ */
 export function ScheletTitlu({ subtitlu = true }: { subtitlu?: boolean }) {
+  const cap = CAPURI[usePathname()];
+  if (cap) {
+    return (
+      <CapPagina {...cap}>
+        <div className="flex min-h-24 flex-col gap-3 pt-1">
+          <Schija latime="w-44" inaltime="h-9" />
+          {subtitlu && <Schija latime="w-36" inaltime="h-4" />}
+        </div>
+      </CapPagina>
+    );
+  }
   return (
     <div className="mb-5 flex flex-col gap-2">
       <Schija latime="w-44" inaltime="h-7" />

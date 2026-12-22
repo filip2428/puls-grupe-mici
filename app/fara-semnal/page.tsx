@@ -1,27 +1,36 @@
+import Image from "next/image";
+
+import sezand from "@/componente/brand/sezand.webp";
 import { ButonReincarca } from "@/componente/ButonReincarca";
 
 export const metadata = { title: "Fără semnal · Puls" };
+export const viewport = { themeColor: "#6ed0d3" };
 
 /**
  * Ce vede liderul când deschide aplicația fără net, la o pagină pe care n-a
  * mai deschis-o de pe telefonul lui.
  *
  * Pagina asta e salvată în telefon de service worker, deci se afișează chiar
- * și când nu se poate ajunge la server.
+ * și când nu se poate ajunge la server. Desenul e același ca pe pagina
+ * grupelor: cine a deschis aplicația măcar o dată îl are deja în telefon.
  */
 export default function PaginaFaraSemnal() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-5 py-10 text-center">
-      <div className="w-full max-w-sm">
-        <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-[1.25rem] bg-albastru text-3xl font-extrabold text-lime shadow-[0_12px_28px_-14px_rgb(43_50_141/0.8)]">
-          P
-        </div>
-        <h1 className="titlu-pagina">Nu ai semnal</h1>
-        <p className="mt-2 text-sm text-cenusiu">
+    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-turcoaz">
+      <Image
+        src={sezand}
+        alt=""
+        unoptimized
+        preload
+        className="mt-10 h-72 w-auto self-start sm:h-96"
+      />
+      <div className="mx-auto w-full max-w-sm flex-1 px-5 pt-8 pb-10">
+        <h1 className="titlu-pagina font-titlu text-[2.375rem]">Nu ai semnal</h1>
+        <p className="mt-3">
           Pagina asta n-a mai fost deschisă pe telefonul tău, așa că nu e
           salvată aici. Paginile pe care le-ai vizitat deja se văd și fără net.
         </p>
-        <p className="mt-4 text-sm text-cenusiu">
+        <p className="mt-3">
           Dacă bifezi prezența și îți pică netul, nu se pierde nimic: se trimite
           singură când revine semnalul.
         </p>

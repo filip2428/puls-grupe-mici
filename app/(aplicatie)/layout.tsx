@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 
+import logo from "@/componente/brand/logo.svg";
 import { BaraOffline } from "@/componente/BaraOffline";
 import { Icoana, initiale } from "@/componente/Icoane";
 import { NavigareJos } from "@/componente/NavigareJos";
@@ -13,9 +15,9 @@ import { cateNecitite } from "@/lib/notificari";
  * Gândit întâi pentru telefon: antet subțire sus, navigare mare jos (unde
  * ajunge degetul), conținutul pe toată lățimea, cu marginile respirând.
  *
- * Antetul și navigarea sunt de sticlă, ca în iOS 26: nu sunt benzi lipite de
- * margini, ci insule care plutesc, iar lista curge pe sub ele (`.sticla`,
- * `.antet` și `.bara-tab` în `globals.css`).
+ * Antetul n-are fundal: logo-ul și butoanele stau direct pe culoarea paginii
+ * (`CapPagina` urcă pe sub ele). Stilurile sunt în `globals.css`, la `.antet`,
+ * `.cap` și `.bara-tab`.
  *
  * Setările și notificările stau sus, în dreapta: sunt ale tale, nu ale
  * lucrării, și le deschizi rar - bara de jos rămâne cu cel mult cinci locuri,
@@ -31,26 +33,15 @@ export default async function LayoutAplicatie({ children }: LayoutProps<"/">) {
       <ServiceWorker />
       <BaraOffline />
       <header className="antet">
-        <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-3">
+        <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-4">
           <Link
             href="/grupe"
-            className="sticla flex h-11 items-center gap-2.5 pr-4 pl-1.5 transition-transform active:scale-[0.96]"
+            className="flex h-11 items-center transition-transform active:scale-[0.96]"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-albastru text-sm font-extrabold text-lime shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]">
-              P
-            </span>
-            <span className="flex flex-col leading-none">
-              <span className="text-[0.9375rem] font-extrabold tracking-tight text-albastru">
-                Puls
-              </span>
-              <span className="mt-0.5 text-[11px] font-semibold text-cenusiu">
-                grupe mici
-              </span>
-            </span>
+            <Image src={logo} alt="Puls, grupe mici" className="h-6 w-auto" preload />
           </Link>
 
-          {/* Clopoțelul și inițialele stau în aceeași insulă, ca butoanele grupate din iOS. */}
-          <div className="sticla ml-auto flex items-center p-0.5">
+          <div className="-mr-1 ml-auto flex items-center gap-0.5">
             <Link
               href="/setari#notificari"
               aria-label={
@@ -58,11 +49,11 @@ export default async function LayoutAplicatie({ children }: LayoutProps<"/">) {
                   ? `Notificări, ${necitite} ${necitite === 1 ? "nouă" : "noi"}`
                   : "Notificări"
               }
-              className="relative flex h-10 w-10 items-center justify-center rounded-full text-carbune transition-transform active:scale-[0.9] active:bg-carbune/5"
+              className="relative flex h-11 w-11 items-center justify-center rounded-full text-maro transition-transform active:scale-[0.9]"
             >
-              <Icoana nume="clopot" marime={21} />
+              <Icoana nume="clopot" marime={25} grosime={2.1} />
               {necitite > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[1.125rem] rounded-full bg-red-600 px-1 text-center text-[11px] leading-[1.125rem] font-bold text-white ring-2 ring-hartie">
+                <span className="absolute top-0 right-0 min-w-5 rounded-full bg-maro px-1 text-center text-[11px] leading-5 font-bold text-piersica">
                   {necitite > 9 ? "9+" : necitite}
                 </span>
               )}
@@ -70,13 +61,9 @@ export default async function LayoutAplicatie({ children }: LayoutProps<"/">) {
             <Link
               href="/setari"
               aria-label={`Setări · ${lider.nume}${esteAdmin ? ", coordonator" : ""}`}
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-transform active:scale-[0.9]"
+              className="flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-[0.9]"
             >
-              <span
-                className={`avatar h-8 w-8 text-[11px] ${
-                  esteAdmin ? "bg-albastru text-lime" : ""
-                }`}
-              >
+              <span className="avatar h-9 w-9 bg-maro text-xs text-piersica">
                 {initiale(lider.nume)}
               </span>
             </Link>

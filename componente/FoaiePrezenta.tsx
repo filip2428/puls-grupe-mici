@@ -1,111 +1,122 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import {
   adaugaMusafir,
-  salveazaFoaia,
-  type StarePrezentaFormular,
+  salveazaBifele,
 } from "@/app/(aplicatie)/grupe/[id]/prezenta/actions";
+import { BaraPrezenta, numara } from "@/componente/BaraPrezenta";
 import { Icoana } from "@/componente/Icoane";
 import { RandPrezenta } from "@/componente/RandPrezenta";
+import { useSalvareAutomata } from "@/componente/salvareAutomata";
 import type { StarePrezenta } from "@/lib/db/schema";
 
 type PersoanaScurta = { id: number; nume: string };
 
-
 /**
  * Foaia de prezență: pentru fiecare pulsist alegi Prezent / Anunțat / Absent.
- * „Anunțat" înseamnă că a spus dinainte că lipsește.
+ * „Anunțat" înseamnă că a spus dinainte că lipsește. Fiecare atingere se
+ * salvează pe loc (vezi `useSalvareAutomata`).
  *
  * Musafirii stau într-o listă separată, sub grupă: ei nu fac parte din grupă
  * până când nu sunt primiți oficial, dar prezența lor se notează la fel.
  */
 export function FoaiePrezenta({
   grupaId,
+  grupaNume,
   data,
+  dataScrisa,
   membri,
   musafiriInitiali,
   stariInitiale,
   subiectInitial,
   notaInitiala,
-  existaDeja,
 }: {
   grupaId: number;
+  grupaNume: string;
   data: string;
+  /** Ziua, scrisă cu litere, pentru confirmarea de la sfârșit. */
+  dataScrisa: string;
   membri: PersoanaScurta[];
   musafiriInitiali: PersoanaScurta[];
   stariInitiale: Record<number, StarePrezenta>;
   subiectInitial: string | null;
   notaInitiala: string | null;
-  existaDeja: boolean;
 }) {
-  const [stari, setStari] = useState<Record<number, StarePrezenta>>(stariInitiale);
-  const [musafiri, setMusafiri] = useState<PersoanaScurta[]>(musafiriInitiali);
-  const [stare, actiune, seTrimite] = useActionState<
-    StarePrezentaFormular,
-    FormData
-  >(salveazaFoaia.bind(null, grupaId), {});
+  /*
+    Ținem minte doar ce s-a atins aici, peste ce vine de la server: dacă
+    bifează și alt lider în același timp, bifele lui apar și la noi.
+  */
+  const [atinse, setAtinse] = useState<Record<number, StarePrezenta>>({});
+  const stari: Record<number, StarePrezenta | undefined> = {
+    ...stariInitiale,
+    ...atinse,
+  };
+  const [adaugati, setAdaugati] = useState<PersoanaScurta[]>([]);
+  const musafiri = [
+    ...musafiriInitiali,
+    ...adaugati.filter((a) => !musafiriInitiali.some((m) => m.id === a.id)),
+  ];
+  const [cautat, setCautat] = useState<number | null>(null);
+  const salvare = useSalvareAutomata((s) => salveazaBifele(grupaId, data, s));
 
-  const numere = useMemo(() => {
-    const aleMembrilor = membri.map((m) => stari[m.id]);
-    const aleMusafirilor = musafiri.map((m) => stari[m.id]);
-    const toate = [...aleMembrilor, ...aleMusafirilor];
-    return {
-      prezenti: toate.filter((v) => v === "prezent").length,
-      anuntati: toate.filter((v) => v === "motivat").length,
-      absenti: toate.filter((v) => v === "absent").length,
-      nemarcati: aleMembrilor.filter((v) => v === undefined).length,
-    };
-  }, [membri, musafiri, stari]);
+  const numere = numara(
+    membri.map((m) => m.id),
+    stari,
+  );
+  const ramasi = numere.nemarcati.length;
+  const musafiriPrezenti = musafiri.filter(
+    (m) => stari[m.id] === "prezent",
+  ).length;
 
-  function seteaza(persoanaId: number, valoare: StarePrezenta) {
-    setStari((vechi) => ({ ...vechi, [persoanaId]: valoare }));
+  function marcheaza(noi: Record<number, StarePrezenta>) {
+    setAtinse((vechi) => ({ ...vechi, ...noi }));
+    setCautat(null);
+    salvare.noteaza({ stari: noi });
   }
 
-  function totiPrezenti() {
-    setStari((vechi) => {
-      const noi = { ...vechi };
-      for (const m of membri) noi[m.id] = "prezent";
-      return noi;
-    });
+  // Doar cei nemarcați: ce ai pus deja „absent" nu se răstoarnă dintr-o atingere.
+  function restulPrezenti() {
+    marcheaza(
+      Object.fromEntries(numere.nemarcati.map((id) => [id, "prezent" as const])),
+    );
   }
 
   function musafirNou(persoana: PersoanaScurta) {
-    setMusafiri((lista) =>
-      lista.some((m) => m.id === persoana.id) ? lista : [...lista, persoana],
-    );
-    seteaza(persoana.id, "prezent");
+    setAdaugati((lista) => [...lista, persoana]);
+    marcheaza({ [persoana.id]: "prezent" });
   }
 
   return (
-    <form action={actiune} className="flex flex-col gap-4 pb-32">
-      <input type="hidden" name="data" value={data} />
-      <input type="hidden" name="stari" value={JSON.stringify(stari)} />
-
+    <div className="flex flex-col gap-4 pb-6">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-cenusiu">
-          <span className="font-semibold text-carbune">{membri.length}</span> în
+          <span className="font-semibold text-maro">{membri.length}</span> în
           grupă
         </p>
-        <button
-          type="button"
-          onClick={totiPrezenti}
-          className="buton buton-secundar buton-mic"
-        >
-          <Icoana nume="bifa" marime={16} grosime={2.2} />
-          Toți prezenți
-        </button>
+        {ramasi > 0 && (
+          <button
+            type="button"
+            onClick={restulPrezenti}
+            className="buton buton-secundar buton-mic"
+          >
+            <Icoana nume="bifa" marime={16} grosime={2.2} />
+            {ramasi === membri.length ? "Toți prezenți" : "Restul prezenți"}
+          </button>
+        )}
       </div>
 
       <ul className="flex flex-col gap-2">
         {membri.map((m) => (
           <RandPrezenta
             key={m.id}
+            id={m.id}
             nume={m.nume}
             aleasa={stari[m.id]}
-            onAlege={(v) => seteaza(m.id, v)}
+            evidentiat={cautat === m.id}
+            onAlege={(v) => marcheaza({ [m.id]: v })}
           />
         ))}
       </ul>
@@ -113,7 +124,7 @@ export function FoaiePrezenta({
       {membri.length === 0 && (
         <div className="card p-5 text-center text-sm text-cenusiu">
           Grupa nu are pulsiști încă.{" "}
-          <Link href={`/grupe/${grupaId}`} className="text-albastru underline">
+          <Link href={`/grupe/${grupaId}`} className="link-text">
             Adaugă-i din pagina grupei.
           </Link>
         </div>
@@ -137,10 +148,11 @@ export function FoaiePrezenta({
           {musafiri.map((m) => (
             <RandPrezenta
               key={m.id}
+              id={m.id}
               nume={m.nume}
               aleasa={stari[m.id]}
               punctat
-              onAlege={(v) => seteaza(m.id, v)}
+              onAlege={(v) => marcheaza({ [m.id]: v })}
             />
           ))}
         </ul>
@@ -159,6 +171,10 @@ export function FoaiePrezenta({
             className="camp"
             maxLength={120}
             defaultValue={subiectInitial ?? ""}
+            onChange={(e) =>
+              salvare.noteaza({ texte: { subiect: e.target.value } }, 900)
+            }
+            onBlur={() => void salvare.salveaza()}
             placeholder="ex. Rugăciunea"
           />
         </div>
@@ -172,73 +188,36 @@ export function FoaiePrezenta({
             className="camp min-h-24"
             maxLength={2000}
             defaultValue={notaInitiala ?? ""}
+            onChange={(e) =>
+              salvare.noteaza({ texte: { nota: e.target.value } }, 900)
+            }
+            onBlur={() => void salvare.salveaza()}
             placeholder="Ce a mers bine, ce ai observat, pentru ce te rogi..."
           />
         </div>
       </div>
 
-      {/* Bara de salvare, lipită jos */}
-      <div className="bara-jos">
-        {/* Cât din grupă e marcat: se umple pe măsură ce bifezi. */}
-        <div
-          aria-hidden
-          className="h-1 bg-linie"
-        >
-          <div
-            className="h-full bg-albastru transition-[width] duration-200"
-            style={{
-              width: `${
-                membri.length
-                  ? Math.round(
-                      ((membri.length - numere.nemarcati) / membri.length) * 100,
-                    )
-                  : 0
-              }%`,
-            }}
-          />
-        </div>
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1 text-sm">
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-              <span className="font-bold text-albastru">
-                {numere.prezenti} prezenți
-              </span>
-              <span className="text-cenusiu">{numere.anuntati} anunțați</span>
-              <span className="text-cenusiu">{numere.absenti} absenți</span>
-            </span>
-            {numere.nemarcati > 0 && (
-              <span className="block text-xs font-semibold text-red-700">
-                Mai ai {numere.nemarcati} nemarcați
-              </span>
-            )}
-            {stare.eroare && (
-              <span className="block text-xs text-red-700">{stare.eroare}</span>
-            )}
-            {stare.salvatLa && !stare.eroare && (
-              <span className="block text-xs text-green-700">
-                Salvat. {stare.prezenti} prezenți din {stare.total}.
-              </span>
-            )}
-          </div>
-          <button
-            type="submit"
-            disabled={seTrimite || membri.length === 0 || numere.nemarcati > 0}
-            className="buton buton-principal shrink-0"
-          >
-            {seTrimite ? "Salvez..." : existaDeja ? "Salvează" : "Salvează prezența"}
-          </button>
-        </div>
-      </div>
-    </form>
+      {membri.length + musafiri.length > 0 && (
+        <BaraPrezenta
+          numere={numere}
+          musafiri={musafiriPrezenti}
+          stare={salvare.stare}
+          eroare={salvare.eroare}
+          salveaza={salvare.salveaza}
+          detaliu={`${grupaNume}, ${dataScrisa}`}
+          inapoi={{ href: `/grupe/${grupaId}`, text: "Înapoi la grupă" }}
+          onArata={setCautat}
+        />
+      )}
+    </div>
   );
 }
 
 /**
  * Caseta „a venit cineva nou" - creează musafirul fără să reîncarce foaia.
  *
- * Nu folosim un <form> aici: caseta stă în interiorul foii de prezență, iar
- * HTML-ul nu permite formulare unul în altul. Apelăm acțiunea de pe server
- * direct, ca pe o funcție obișnuită.
+ * Apelăm acțiunea de pe server direct, ca pe o funcție obișnuită, ca să
+ * primim înapoi musafirul creat și să-l bifăm pe loc.
  */
 function FormularMusafir({
   grupaId,

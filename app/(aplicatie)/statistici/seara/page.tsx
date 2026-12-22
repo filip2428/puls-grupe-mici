@@ -93,7 +93,7 @@ export default async function PaginaSeara({
                   href={`/statistici/seara?data=${z}`}
                   aria-current={z === data ? "date" : undefined}
                   className={`flex min-h-11 flex-col items-center justify-center rounded-xl px-3 py-1 text-xs font-semibold ${
-                    z === data ? "bg-albastru text-white" : "bg-fundal text-cenusiu"
+                    z === data ? "bg-maro text-piersica" : "bg-insigna text-cenusiu"
                   }`}
                 >
                   <span>{dataScurta(z)}</span>
@@ -142,7 +142,7 @@ export default async function PaginaSeara({
             <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="card p-4">
                 <h2 className="titlu-sectiune">Prezența totală</h2>
-                <div className="mt-1 text-3xl font-bold text-albastru tabular-nums">
+                <div className="mt-1 cifra text-3xl tabular-nums">
                   {s.total.prezenti + s.total.musafiri}
                 </div>
                 <p className="text-xs text-cenusiu">
@@ -155,7 +155,7 @@ export default async function PaginaSeara({
               <div className="card p-4">
                 <h2 className="titlu-sectiune">Prezența la grupele mici</h2>
                 <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl font-bold text-albastru tabular-nums">
+                  <span className="cifra text-3xl tabular-nums">
                     {s.total.procent !== null ? `${s.total.procent}%` : "-"}
                   </span>
                   <span className="text-sm text-cenusiu tabular-nums">
@@ -208,7 +208,7 @@ export default async function PaginaSeara({
           )}
 
           {s.faraPrezenta.length > 0 && (
-            <section className="rounded-2xl border border-red-100 bg-red-50/50 p-4">
+            <section className="card bg-red-50 p-4">
               <h2 className="text-sm font-bold text-red-800">
                 Fără prezență în ziua asta ({s.faraPrezenta.length})
               </h2>
@@ -220,7 +220,7 @@ export default async function PaginaSeara({
                   <li key={g.grupaId}>
                     <Link
                       href={`/grupe/${g.grupaId}/prezenta?data=${data}`}
-                      className="inline-flex min-h-9 items-center rounded-full bg-white px-3 text-xs font-semibold text-red-800"
+                      className="inline-flex min-h-9 items-center rounded-lg bg-white px-3 text-xs font-semibold text-red-800"
                     >
                       {g.nume}
                     </Link>
@@ -279,7 +279,7 @@ function Sageata({
   semn: string;
 }) {
   const clase =
-    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none";
+    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl leading-none";
   if (!catre) {
     return (
       <span aria-hidden className={`${clase} text-linie-tare`}>
@@ -291,7 +291,7 @@ function Sageata({
     <Link
       href={`/statistici/seara?data=${catre}`}
       aria-label={`${eticheta}: ${dataScurta(catre)}`}
-      className={`${clase} bg-fundal text-albastru`}
+      className={`${clase} bg-insigna text-maro`}
     >
       {semn}
     </Link>
@@ -320,7 +320,7 @@ function CardGrupa({ g, data }: { g: GrupaInSeara; data: string }) {
               {g.subiect ? ` · ${g.subiect}` : ""}
             </span>
           </span>
-          <span className="shrink-0 text-lg font-bold tabular-nums text-albastru">
+          <span className="shrink-0 text-lg font-bold tabular-nums text-maro">
             {g.procent !== null ? `${g.procent}%` : "-"}
           </span>
         </summary>
@@ -332,7 +332,7 @@ function CardGrupa({ g, data }: { g: GrupaInSeara; data: string }) {
           <Nume titlu="Musafiri" oameni={g.musafiri} />
           <Link
             href={`/grupe/${g.grupaId}/prezenta?data=${data}`}
-            className="text-xs font-semibold text-albastru"
+            className="link"
           >
             Deschide foaia de prezență
           </Link>
@@ -364,7 +364,7 @@ function Nume({
           <li key={o.membruId}>
             <Link
               href={`/membri/${o.membruId}`}
-              className="inline-flex min-h-8 items-center rounded-full bg-fundal px-2.5 text-xs"
+              className="inline-flex min-h-8 items-center rounded-lg bg-insigna px-2.5 text-xs"
             >
               {o.nume}
             </Link>

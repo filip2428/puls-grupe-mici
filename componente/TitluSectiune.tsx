@@ -3,20 +3,20 @@ import type { ReactNode } from "react";
 import { Icoana, type NumeIcoana } from "@/componente/Icoane";
 
 const TONURI = {
-  albastru: "bg-albastru-pal text-albastru",
-  lime: "bg-lime-pal text-carbune ring-1 ring-lime/60",
-  rosu: "bg-red-100 text-red-700",
-  gri: "bg-fundal text-cenusiu",
+  registru: "text-(--icoana)",
+  rosu: "text-red-700",
+  maro: "text-maro",
 } as const;
 
 /**
- * Titlul unei secțiuni, cu iconița ei într-un pătrățel colorat. Iconița nu e
+ * Titlul unei secțiuni, cu iconița ei desenată în fața textului. Iconița nu e
  * podoabă: pe o pagină lungă (grupa, fișa pulsistului) o recunoști derulând,
- * înainte să citești titlul.
+ * înainte să citești titlul. Culoarea și-o ia din registrul paginii:
+ * portocalie sub un cap colorat, stinsă pe paginile de lucru.
  */
 export function TitluSectiune({
   icoana,
-  ton = "albastru",
+  ton = "registru",
   children,
   dreapta,
   className = "",
@@ -29,10 +29,13 @@ export function TitluSectiune({
   className?: string;
 }) {
   return (
-    <div className={`flex items-center gap-3 ${className}`}>
-      <span className={`icoana-sectiune ${TONURI[ton]}`}>
-        <Icoana nume={icoana} marime={18} />
-      </span>
+    <div className={`flex items-center gap-2 ${className}`}>
+      <Icoana
+        nume={icoana}
+        marime={22}
+        grosime={2.2}
+        className={`-ml-0.5 shrink-0 ${TONURI[ton]}`}
+      />
       <h2 className="titlu-sectiune min-w-0 flex-1">{children}</h2>
       {dreapta}
     </div>

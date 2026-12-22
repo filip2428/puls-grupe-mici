@@ -13,7 +13,7 @@ import {
   prezente,
   type StarePrezenta,
 } from "@/lib/db/schema";
-import { adaugaZile, varsta } from "@/lib/util/date";
+import { adaugaZile, dataDinMoment, varsta } from "@/lib/util/date";
 
 /** Datele unei grupe (sau null dacă nu există). */
 export async function grupa(grupaId: number) {
@@ -219,17 +219,68 @@ export async function musafiriRecenti(
   return toti.filter((m) => recenti.has(m.id) || adaugatiRecent(m));
 }
 
-/** Grupele (dintre cele date) care au deja prezența făcută la data cerută. */
-export async function grupeCuPrezentaLa(
+/**
+ * Prezența grupelor în zilele cerute: câți membri au rămas fără bifă.
+ *
+ * Foaia se salvează la fiecare atingere, deci „există" nu mai înseamnă
+ * „e făcută": făcută e abia când `nemarcati` ajunge la 0. Ce lipsește din
+ * hartă n-a fost nici măcar început. Cheia e `grupaId:data`.
+ *
+ * Cine a intrat în grupă după ziua aia nu se pune: nu avea de ce să fie bifat.
+ */
+export async function prezentaPeZile(
   grupaIds: number[],
-  data: string,
-): Promise<Set<number>> {
-  if (grupaIds.length === 0) return new Set();
-  const randuri = await db
-    .select({ grupaId: intalniri.grupaId })
+  zile: string[],
+): Promise<Map<string, { nemarcati: number }>> {
+  const harta = new Map<string, { nemarcati: number }>();
+  if (grupaIds.length === 0 || zile.length === 0) return harta;
+
+  const incepute = await db
+    .select({ id: intalniri.id, grupaId: intalniri.grupaId, data: intalniri.data })
     .from(intalniri)
-    .where(and(inArray(intalniri.grupaId, grupaIds), eq(intalniri.data, data)));
-  return new Set(randuri.map((r) => r.grupaId));
+    .where(
+      and(inArray(intalniri.grupaId, grupaIds), inArray(intalniri.data, zile)),
+    );
+  if (incepute.length === 0) return harta;
+
+  const [bife, oameni] = await Promise.all([
+    db
+      .select({ intalnireId: prezente.intalnireId, membruId: prezente.membruId })
+      .from(prezente)
+      .where(
+        inArray(
+          prezente.intalnireId,
+          incepute.map((i) => i.id),
+        ),
+      ),
+    db
+      .select({
+        id: membri.id,
+        grupaId: membri.grupaId,
+        creatLa: membri.creatLa,
+        devenitMembruLa: membri.devenitMembruLa,
+      })
+      .from(membri)
+      .where(
+        and(
+          inArray(membri.grupaId, grupaIds),
+          eq(membri.activ, true),
+          eq(membri.status, "membru"),
+        ),
+      ),
+  ]);
+
+  const bifati = new Set(bife.map((b) => `${b.intalnireId}:${b.membruId}`));
+  for (const i of incepute) {
+    const nemarcati = oameni.filter(
+      (m) =>
+        m.grupaId === i.grupaId &&
+        (m.devenitMembruLa ?? dataDinMoment(m.creatLa)) <= i.data &&
+        !bifati.has(`${i.id}:${m.id}`),
+    ).length;
+    harta.set(`${i.grupaId}:${i.data}`, { nemarcati });
+  }
+  return harta;
 }
 
 /** Un membru împreună cu grupa lui - care poate să lipsească. */

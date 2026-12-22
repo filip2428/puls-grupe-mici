@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CapPagina, CAPURI } from "@/componente/CapPagina";
 import { ButonNotificari } from "@/componente/ButonNotificari";
 import { Icoana, type NumeIcoana } from "@/componente/Icoane";
 import { TitluSectiune } from "@/componente/TitluSectiune";
@@ -10,6 +11,7 @@ import { evolutiePrezenta, rezumatGrupe } from "@/lib/interogari/statistici";
 import { dataScurta } from "@/lib/util/date";
 
 export const metadata = { title: "Administrare · Puls" };
+export const viewport = { themeColor: "#fceadc" };
 
 export default async function PaginaAdmin() {
   await ceruteAdmin();
@@ -32,52 +34,38 @@ export default async function PaginaAdmin() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="titlu-pagina">Administrare</h1>
-        <p className="text-sm text-cenusiu">
-          Toată lucrarea, dintr-o privire.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Caseta
-          icoana="grupe"
-          valoare={String(active.length)}
-          eticheta="grupe active"
-        />
-        <Caseta
-          icoana="oameni"
-          valoare={String(totalPulsisti)}
-          eticheta="pulsiști"
-        />
-        <Caseta
-          icoana="grafic"
-          valoare={medieGenerala !== null ? `${medieGenerala}%` : "-"}
-          eticheta="prezență medie"
-        />
-        <Caseta
-          icoana="alerta"
-          valoare={String(totalAlerte)}
-          eticheta="de căutat"
-          accent={totalAlerte > 0}
-        />
-      </div>
+      {/* Cele patru cifre stau direct în cap: sunt „dintr-o privire" cu adevărat. */}
+      <CapPagina {...CAPURI["/admin"]}>
+        <h1 className="titlu-pagina">Admin</h1>
+        <p className="text-sm">Toată lucrarea, dintr-o privire.</p>
+        <dl className="mt-5 grid grid-cols-[repeat(4,auto)] justify-between gap-x-3 sm:max-w-md">
+          <Cifra valoare={String(totalPulsisti)} eticheta="pulsiști" />
+          <Cifra valoare={String(active.length)} eticheta="grupe active" />
+          <Cifra
+            valoare={medieGenerala !== null ? `${medieGenerala}%` : "-"}
+            eticheta="prezență medie"
+          />
+          <Cifra
+            valoare={String(totalAlerte)}
+            eticheta="de căutat"
+            accent={totalAlerte > 0}
+          />
+        </dl>
+      </CapPagina>
 
       {nerepartizati.length > 0 && (
         <Link
           href="/admin/nerepartizati"
-          className="card flex items-center gap-3 border-lime bg-lime-pal p-4 text-sm"
+          className="card flex items-center gap-3 bg-turcoaz-pal p-4 text-sm"
         >
-          <span className="icoana-sectiune bg-lime text-carbune">
-            <Icoana nume="asteapta" marime={18} />
-          </span>
+          <Icoana nume="asteapta" marime={30} grosime={2} className="shrink-0" />
           <span className="min-w-0 flex-1">
-            <span className="block font-bold">
+            <span className="titlu-sectiune block text-base">
               {nerepartizati.length === 1
                 ? "Un pulsist așteaptă o grupă"
                 : `${nerepartizati.length} pulsiști așteaptă o grupă`}
             </span>
-            <span className="mt-0.5 block text-xs text-carbune/75">
+            <span className="mt-0.5 block text-xs text-maro/75">
               Până sunt repartizați nu apar pe nicio foaie de prezență.
               Repartizează-i.
             </span>
@@ -125,7 +113,7 @@ export default async function PaginaAdmin() {
         <TitluSectiune icoana="clopot" className="mb-1">
           Notificări
         </TitluSectiune>
-        <p className="mb-3 pl-12 text-xs text-cenusiu">
+        <p className="mb-3 text-xs text-cenusiu">
           Se generează singure în fiecare dimineață: zile de naștere, slujiri
           care urmează, prezențe necompletate, rezumatul de luni și cititul
           Bibliei nebifat. Butonul le rulează acum, dacă vrei să verifici că
@@ -143,11 +131,11 @@ export default async function PaginaAdmin() {
           <ul className="flex items-end gap-2">
             {evolutie.map((e) => (
               <li key={e.data} className="flex flex-1 flex-col items-center gap-1">
-                <span className="text-xs font-semibold text-albastru">
+                <span className="link">
                   {e.prezenti}
                 </span>
                 <div
-                  className="w-full rounded-t bg-albastru-deschis"
+                  className="w-full rounded-t bg-turcoaz"
                   style={{ height: `${Math.round((e.prezenti / maxim) * 80) + 4}px` }}
                 />
                 <span className="text-[11px] text-cenusiu">
@@ -187,7 +175,7 @@ export default async function PaginaAdmin() {
                 </div>
                 {r.alerte > 0 && (
                   <span
-                    className="flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-1 text-xs font-bold text-red-700"
+                    className="flex shrink-0 items-center gap-1 rounded-md bg-red-50 px-2 py-1 text-xs font-bold text-red-700"
                     title="De căutat"
                   >
                     <Icoana nume="alerta" marime={13} grosime={2.2} />
@@ -208,34 +196,22 @@ export default async function PaginaAdmin() {
   );
 }
 
-function Caseta({
-  icoana,
+/** O cifră din capul paginii: valoarea mare, eticheta dedesubt. */
+function Cifra({
   valoare,
   eticheta,
   accent,
 }: {
-  icoana: NumeIcoana;
   valoare: string;
   eticheta: string;
   accent?: boolean;
 }) {
   return (
-    <div className={`card p-3.5 ${accent ? "border-red-200 bg-red-50" : ""}`}>
-      <span
-        className={`icoana-sectiune mb-2 h-8 w-8 rounded-[0.625rem] ${
-          accent ? "bg-red-100 text-red-700" : ""
-        }`}
-      >
-        <Icoana nume={icoana} marime={16} />
-      </span>
-      <div
-        className={`text-[1.75rem] leading-none font-extrabold tracking-tight ${
-          accent ? "text-red-700" : "text-carbune"
-        }`}
-      >
+    <div className="flex min-w-0 flex-col-reverse justify-end">
+      <dt className="max-w-16 text-xs leading-snug">{eticheta}</dt>
+      <dd className={`cifra text-2xl ${accent ? "text-red-700" : ""}`}>
         {valoare}
-      </div>
-      <div className="mt-1 text-xs font-medium text-cenusiu">{eticheta}</div>
+      </dd>
     </div>
   );
 }
@@ -248,11 +224,9 @@ function GrupScurtaturi({
   children: ReactNode;
 }) {
   return (
-    <section>
-      <h2 className="mb-2 px-1 text-xs font-bold tracking-wider text-cenusiu uppercase">
-        {titlu}
-      </h2>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">{children}</div>
+    <section className="card px-2.5 pt-4 pb-2.5">
+      <h2 className="titlu-sectiune mb-1 px-2">{titlu}</h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3">{children}</div>
     </section>
   );
 }
@@ -269,11 +243,14 @@ function Buton({
   return (
     <Link
       href={href}
-      className="card flex min-h-14 items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-carbune"
+      className="flex min-h-12 items-center gap-2.5 rounded-2xl px-2 py-2 text-[0.9375rem] font-semibold"
     >
-      <span className="icoana-sectiune h-8 w-8 rounded-[0.625rem]">
-        <Icoana nume={icoana} marime={16} />
-      </span>
+      <Icoana
+        nume={icoana}
+        marime={24}
+        grosime={2.1}
+        className="shrink-0 text-portocaliu"
+      />
       <span className="min-w-0 leading-tight">{text}</span>
     </Link>
   );

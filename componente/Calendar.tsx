@@ -61,7 +61,7 @@ export function Calendar({
           {ZILE_SCURTE.map((z) => (
             <div
               key={z}
-              className="text-center text-[11px] font-semibold text-cenusiu"
+              className="text-center font-subtitlu text-xs font-bold text-cenusiu"
             >
               {z}
             </div>
@@ -83,10 +83,10 @@ export function Calendar({
         </div>
 
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-linie pt-3 text-[11px] text-cenusiu">
-          <Explicatie culoare="bg-lime" text="pe grupe mici" />
-          <Explicatie culoare="bg-albastru" text="toți împreună" />
-          <Explicatie culoare="bg-albastru-deschis" text="slujire" />
-          <Explicatie culoare="bg-carbune" text="doar lideri" />
+          <Explicatie culoare={BULINE.peGrupe} text="pe grupe mici" />
+          <Explicatie culoare={BULINE.cuToti} text="toți împreună" />
+          <Explicatie culoare={BULINE.slujire} text="slujire" />
+          <Explicatie culoare={BULINE.lideri} text="doar lideri" />
         </div>
       </div>
 
@@ -117,7 +117,7 @@ export function Calendar({
 
         {esteAdmin && (
           <details className="mt-3 border-t border-linie pt-2">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-albastru">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-maro">
               + Adaugă o întâlnire pe {dataScurta(ziAleasa)}
             </summary>
             <div className="pt-2">
@@ -159,35 +159,35 @@ function Zi({
       aria-label={`${dataLunga(zi)}${
         elemente.length > 0 ? `, ${elemente.length} în calendar` : ""
       }`}
-      className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl py-1 transition-colors duration-100 ${
+      className={`mx-auto flex min-h-12 w-full max-w-14 flex-col items-center justify-center gap-1 rounded-[48%_52%_46%_54%/54%_46%_54%_46%] py-1 transition-colors duration-100 ${
         aleasa
-          ? "bg-albastru text-white shadow-[0_6px_14px_-8px_rgb(43_50_141/0.9)]"
+          ? "bg-maro text-piersica"
           : esteAzi
-            ? "bg-albastru-pal"
+            ? "bg-hartie"
             : ""
       }`}
     >
       <span
-        className={`text-sm leading-none ${
-          esteAzi || aleasa ? "font-extrabold" : "font-medium"
-        } ${esteAzi && !aleasa ? "text-albastru" : ""} ${
+        className={`font-subtitlu text-[0.9375rem] leading-none ${
+          esteAzi || aleasa ? "font-bold" : "font-semibold"
+        } ${esteAzi && !aleasa ? "text-maro" : ""} ${
           inLuna || aleasa ? "" : "text-cenusiu/50"
         }`}
       >
         {Number(zi.slice(8))}
       </span>
-      <span className="flex h-1.5 items-center gap-0.5">
+      <span className="flex h-2 items-center gap-0.5">
         {elemente.slice(0, 3).map((e) => (
           <span
             key={e.cheie}
-            className={`h-1.5 w-1.5 rounded-full ${culoarea(e)} ${
+            className={`h-2 w-2 rounded-full ${culoarea(e)} ${
               inLuna ? "" : "opacity-40"
-            } ${aleasa ? "ring-1 ring-white" : ""}`}
+            } ${aleasa ? "ring-1 ring-piersica" : ""}`}
           />
         ))}
         {elemente.length > 3 && (
           <span
-            className={`text-[10px] leading-none ${aleasa ? "text-white" : "text-cenusiu"}`}
+            className={`text-[11px] leading-none ${aleasa ? "" : "text-cenusiu"}`}
           >
             +
           </span>
@@ -198,19 +198,26 @@ function Zi({
 }
 
 /**
- * Culoarea bulinei: verde pe grupe mici, albastru toți împreună, deschis la
- * slujiri, cărbune la cele doar ale liderilor.
+ * Bulinele din grilă. Slujirea e un inel, nu un punct plin: patru culori pline
+ * de 8px nu se mai deosebesc între ele.
  */
+const BULINE = {
+  peGrupe: "bg-portocaliu",
+  cuToti: "bg-turcoaz",
+  slujire: "border-2 border-maro bg-hartie",
+  lideri: "bg-maro",
+};
+
 function culoarea(e: ElementCalendar): string {
-  if (e.fel === "slujire") return "bg-albastru-deschis";
-  if (e.doarLideri) return "bg-carbune";
-  return e.peGrupeMici ? "bg-lime" : "bg-albastru";
+  if (e.fel === "slujire") return BULINE.slujire;
+  if (e.doarLideri) return BULINE.lideri;
+  return e.peGrupeMici ? BULINE.peGrupe : BULINE.cuToti;
 }
 
 function Explicatie({ culoare, text }: { culoare: string; text: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span className={`h-1.5 w-1.5 rounded-full ${culoare}`} />
+      <span className={`h-2.5 w-2.5 rounded-full ${culoare}`} />
       {text}
     </span>
   );
@@ -304,24 +311,24 @@ function RandZi({
 function Eticheta({ element: e }: { element: ElementCalendar }) {
   if (e.fel === "slujire") {
     return (
-      <span className="rounded-full bg-albastru-deschis/15 px-2 py-0.5 text-[11px] font-semibold text-albastru">
+      <span className="rounded-md border-2 border-maro bg-hartie px-2 text-[11px] font-semibold">
         slujire
       </span>
     );
   }
   if (e.doarLideri) {
     return (
-      <span className="rounded-full bg-carbune px-2 py-0.5 text-[11px] font-semibold text-white">
+      <span className="rounded-md bg-maro px-2 py-0.5 text-[11px] font-semibold text-piersica">
         doar lideri
       </span>
     );
   }
   return e.peGrupeMici ? (
-    <span className="rounded-full bg-lime/40 px-2 py-0.5 text-[11px] font-semibold text-carbune">
+    <span className="rounded-md bg-portocaliu px-2 py-0.5 text-[11px] font-semibold text-maro-inchis">
       pe grupe mici
     </span>
   ) : (
-    <span className="rounded-full bg-fundal px-2 py-0.5 text-[11px] font-semibold text-cenusiu">
+    <span className="rounded-md bg-turcoaz px-2 py-0.5 text-[11px] font-semibold">
       toți împreună
     </span>
   );
@@ -343,7 +350,7 @@ function UneltiCoordonator({ element: e }: { element: ElementCalendar }) {
   return (
     <div className="mt-2">
       <details>
-        <summary className="cursor-pointer py-1 text-xs text-albastru">
+        <summary className="cursor-pointer py-1 text-xs text-maro">
           modifică
         </summary>
         <div className="pt-2 pb-1">

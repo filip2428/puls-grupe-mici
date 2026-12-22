@@ -91,14 +91,14 @@ export function FoaieCitire({
 
       {/* Ce se citește în fiecare zi */}
       <section className="card p-3">
-        <h2 className="mb-2 text-xs font-bold text-cenusiu uppercase">
+        <h2 className="mb-2 titlu-mic">
           Planul săptămânii
         </h2>
         <ul className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
           {zile.map((z, i) => (
             <li key={z.data} className="flex gap-2">
               <span
-                className={`w-12 shrink-0 text-cenusiu ${z.data === azi ? "font-bold text-albastru" : ""}`}
+                className={`w-12 shrink-0 text-cenusiu ${z.data === azi ? "font-bold text-maro" : ""}`}
               >
                 {ZILE_SCURTE[i]} {Number(z.data.slice(8))}
               </span>
@@ -125,8 +125,8 @@ export function FoaieCitire({
                 disabled={!activa}
                 onClick={() => comutaZiua(z.data)}
                 className={`flex w-9 shrink-0 flex-col items-center rounded-md py-1 text-[11px] leading-tight ${
-                  activa ? "text-carbune active:bg-fundal" : "text-cenusiu/60"
-                } ${z.data === azi ? "font-bold text-albastru" : ""}`}
+                  activa ? "text-maro active:bg-insigna" : "text-cenusiu/60"
+                } ${z.data === azi ? "font-bold text-maro" : ""}`}
               >
                 <span>{ZILE_SCURTE[i]}</span>
                 <span>{Number(z.data.slice(8))}</span>
@@ -144,7 +144,7 @@ export function FoaieCitire({
               >
                 <span className="block truncate text-sm font-medium">{r.nume}</span>
                 <span
-                  className={`mt-0.5 inline-block rounded-full px-1.5 text-[11px] leading-4 ${CULORI_STARE[r.stare]}`}
+                  className={`mt-0.5 inline-block rounded-md px-1.5 text-[11px] leading-4 ${CULORI_STARE[r.stare]}`}
                 >
                   {r.stare === "putin" || r.stare === "mult"
                     ? `${r.inUrma} ${r.inUrma === 1 ? "zi" : "zile"} în urmă`
@@ -175,8 +175,8 @@ export function FoaieCitire({
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-base font-bold transition-colors ${
                       bifat
                         ? optionala
-                          ? "border-albastru/40 bg-albastru/40 text-white"
-                          : "border-albastru bg-albastru text-white"
+                          ? "border-turcoaz/50 bg-turcoaz/50 text-maro"
+                          : "border-turcoaz bg-turcoaz text-maro"
                         : optionala
                           ? "border-dashed border-linie-tare bg-hartie"
                           : "border-linie-tare bg-hartie"
@@ -201,7 +201,7 @@ export function FoaieCitire({
       <div className="bara-jos">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold text-albastru">
+            <span className="font-semibold text-maro">
               {numere.bifate} {numere.bifate === 1 ? "zi bifată" : "zile bifate"}
             </span>
             {numere.posibile > 0 && (

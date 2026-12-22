@@ -16,7 +16,9 @@ Coordonatorii văd toată lucrarea într-un singur loc.
 **Liderul**
 
 - vede doar grupele lui;
-- face prezența în câteva atingeri: **Prezent / Anunțat / Absent**, plus butonul „Toți prezenți";
+- face prezența în câteva atingeri: **Prezent / Anunțat / Absent**, plus butonul „Toți prezenți".
+  Fiecare atingere se salvează singură; „Gata" apare când nu mai e nimeni
+  nemarcat și confirmă pe tot ecranul că prezența e făcută;
 - adaugă pe loc un **musafir** care a venit prima dată, fără să piardă ce a bifat;
 - scrie subiectul întâlnirii și o notă despre cum a fost;
 - vede cine a lipsit de mai multe ori la rând („de căutat") și îl poate suna direct;
@@ -305,8 +307,8 @@ Peste întâlniri se așază **slujirile deja programate**, dar fiecare lider le
 vede doar pe cele care îl privesc: ale grupei lui și ale echipelor în care are
 pulsiști. Coordonatorul le vede pe toate.
 
-Bulinele de sub zile spun dintr-o privire ce fel de zi e: verde - pe grupe mici,
-albastru - toți împreună, albastru deschis - o slujire.
+Bulinele de sub zile spun dintr-o privire ce fel de zi e: portocaliu - pe grupe
+mici, turcoaz - toți împreună, maro - doar liderii, inel gol - o slujire.
 
 ---
 
@@ -343,7 +345,7 @@ pornit notificările și îi pleacă și pe email dacă și-a pus adresa:
 
 - **zile de naștere** - cu trei zile înainte, pentru pulsiștii din grupa lui;
 - **slujiri** - când grupa lui sau pulsiștii lui sunt programați;
-- **prezența necompletată** - după o seară pe grupe mici din calendar;
+- **prezența necompletată sau rămasă la jumătate** - după o seară pe grupe mici din calendar;
 - **rezumatul de luni** - cum a fost săptămâna și cine ar trebui căutat.
 
 Fiecare lider bifează singur ce vrea să primească. Notificările nu se repetă:
@@ -403,7 +405,7 @@ Se descarcă din trei locuri: *Administrare → Export* (prezențe, pulsiști ș
 întâlniri), pagina *Pulsiști* (lista, exact cu filtrele de pe ecran) și pagina
 *Statistici* (câte o foaie pentru fiecare tabel de acolo).
 
-Nu sunt tabele seci: antetul e albastru și rămâne pe loc când derulezi, primele
+Nu sunt tabele seci: antetul e maro și rămâne pe loc când derulezi, primele
 coloane la fel, rândurile sunt în dungi, iar filtrele Excel sunt puse deja.
 Datele sunt **date adevărate**, nu text, deci se pot sorta și filtra pe
 interval („tot ce e în septembrie").
@@ -415,7 +417,7 @@ Câteva coloane sunt colorate, ca să se vadă din fugă unde e o problemă:
 | verde | prezent · prezență peste 80% |
 | chihlimbar | a anunțat că lipsește · prezență între 50 și 80% |
 | roșu | absent · prezență sub 50% |
-| verde-lime | musafir - vine, dar nu e (încă) în grupă |
+| turcoaz | musafir - vine, dar nu e (încă) în grupă |
 | gri, cursiv | nu mai vine (inactiv) - rămâne în fișier, pentru istoric |
 
 În foaia cu pulsiști sunt și două coloane care nu se văd nicăieri altundeva
@@ -586,7 +588,8 @@ Codul de acces arată așa: **`7QF4-M2KPX9`**
 - după ce intri, primești un cookie semnat (JWT, httpOnly) valabil **90 de zile** -
   liderii nu trebuie să scrie codul la fiecare întâlnire;
 - dacă adminul generează un cod nou, sesiunile vechi ale acelui lider se închid imediat;
-- orice modificare de prezență se scrie în jurnal, cu numele celui care a făcut-o.
+- prezența se scrie în jurnal cu numele celui care a făcut-o - o dată pe
+  ședință de bifat, nu la fiecare atingere.
 
 Alfabetul codurilor nu conține `0`, `1`, `I` și `O`, ca să nu existe confuzii
 când cineva citește codul de pe hârtie.
@@ -709,7 +712,7 @@ nicio pagină publică - fără cod nu se vede nimic.
 | Bucată | Alegere |
 | --- | --- |
 | Aplicație | Next.js 16 (App Router) + React 19 + TypeScript |
-| Aspect | Tailwind 4, culorile Puls (albastru, lime, cărbune) |
+| Aspect | Tailwind 4, brandul Puls (turcoaz, portocaliu, piersică, maro) - vezi `design-system/puls/MASTER.md` |
 | Bază de date | SQLite prin Drizzle ORM - fișier local la dezvoltare, Turso în producție |
 | Autentificare | cod de acces + sesiune JWT în cookie httpOnly |
 

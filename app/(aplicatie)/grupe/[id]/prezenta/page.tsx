@@ -39,7 +39,7 @@ export default async function PaginaPrezenta({
         <h1 className="titlu-pagina">Prezența</h1>
         <p className="text-sm text-cenusiu">{dataLunga(data)}</p>
         {acces.prinInlocuire && (
-          <p className="mt-2 rounded-xl bg-lime/25 px-3 py-2 text-xs">
+          <p className="mt-2 rounded-xl bg-turcoaz-pal px-3 py-2 text-xs">
             Completezi ca înlocuitor - se va vedea că prezența a fost făcută de tine.
           </p>
         )}
@@ -52,9 +52,13 @@ export default async function PaginaPrezenta({
         </div>
       ) : (
         <>
+          {/* `key`: altă zi e altă foaie, nu aceeași cu bifele rămase pe ea. */}
           <FoaiePrezenta
+            key={data}
             grupaId={grupaId}
+            grupaNume={g.nume}
             data={data}
+            dataScrisa={dataLunga(data)}
             membri={foaie.membri.map((m) => ({ id: m.id, nume: m.nume }))}
             musafiriInitiali={foaie.musafiri.map((m) => ({
               id: m.id,
@@ -63,30 +67,32 @@ export default async function PaginaPrezenta({
             stariInitiale={foaie.stari}
             subiectInitial={foaie.subiect}
             notaInitiala={foaie.nota}
-            existaDeja={foaie.intalnireId !== null}
           />
 
-          {foaie.intalnireId !== null && (
-            <details className="mb-28 rounded-xl border border-red-200 bg-red-50/50 p-3">
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-red-800">
-                Șterge prezența de la această dată
-              </summary>
-              <form
-                action={stergeIntalnirea.bind(null, grupaId, data)}
-                className="pt-2"
-              >
-                <p className="mb-3 text-xs text-red-800/90">
-                  Dispar toate bifele de pe {dataLunga(data)}, plus subiectul și
-                  nota zilei. Pulsiștii și musafirii rămân neatinși - poți
-                  reface prezența oricând. Bun dacă ai completat-o din greșeală
-                  pe altă dată.
-                </p>
-                <button type="submit" className="buton bg-red-700 text-white">
-                  Șterge prezența zilei
-                </button>
-              </form>
-            </details>
-          )}
+          {/* Loc sub foaie, ca bara de jos să nu acopere nimic. */}
+          <div className="mb-32">
+            {foaie.intalnireId !== null && (
+              <details className="card bg-red-50 p-3">
+                <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-red-800">
+                  Șterge prezența de la această dată
+                </summary>
+                <form
+                  action={stergeIntalnirea.bind(null, grupaId, data)}
+                  className="pt-2"
+                >
+                  <p className="mb-3 text-xs text-red-800/90">
+                    Dispar toate bifele de pe {dataLunga(data)}, plus subiectul și
+                    nota zilei. Pulsiștii și musafirii rămân neatinși - poți
+                    reface prezența oricând. Bun dacă ai completat-o din greșeală
+                    pe altă dată.
+                  </p>
+                  <button type="submit" className="buton bg-red-700 text-white">
+                    Șterge prezența zilei
+                  </button>
+                </form>
+              </details>
+            )}
+          </div>
         </>
       )}
     </div>

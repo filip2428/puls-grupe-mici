@@ -77,7 +77,7 @@ export function RestaurareCopie() {
           type="file"
           accept=".gz,.json,application/gzip,application/json"
           required
-          className="camp py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-albastru file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
+          className="camp py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-maro file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-piersica"
         />
       </div>
 
@@ -97,7 +97,7 @@ export function RestaurareCopie() {
       )}
 
       {r && (
-        <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50/50 p-3">
+        <div className="flex flex-col gap-3 card bg-red-50 p-3">
           <p className="text-sm">
             Copia e făcută <strong>{momentLizibil(new Date(r.creatLa))}</strong> și are:
           </p>

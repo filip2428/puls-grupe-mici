@@ -84,7 +84,7 @@ export function FormularInchidereAn({
             value="da"
             checked={urcaClasa}
             onChange={(e) => setUrcaClasa(e.target.checked)}
-            className="mt-1 h-5 w-5 shrink-0 accent-albastru"
+            className="mt-1 h-5 w-5 shrink-0 accent-portocaliu"
           />
           <span className="text-sm">
             <strong>Toată lumea urcă o clasă.</strong>{" "}
@@ -98,7 +98,7 @@ export function FormularInchidereAn({
         </label>
 
         {urcaClasa && ies.length > 0 && (
-          <div className="ml-8 rounded-xl bg-fundal p-3">
+          <div className="ml-8 rounded-xl bg-insigna p-3">
             <p className="mb-2 text-xs text-cenusiu">
               Termină clasa a VIII-a, deci ies din Puls: devin inactivi, fără
               grupă, cu tot istoricul păstrat. Debifează-i pe cei care rămân
@@ -113,7 +113,7 @@ export function FormularInchidereAn({
                       name="iesiti"
                       value={m.id}
                       defaultChecked
-                      className="h-4 w-4 accent-albastru"
+                      className="h-4 w-4 accent-portocaliu"
                     />
                     <span className="min-w-0 flex-1 truncate">{m.nume}</span>
                     <span className="shrink-0 text-xs text-cenusiu">
@@ -132,7 +132,7 @@ export function FormularInchidereAn({
             name="reformeaza"
             value="da"
             defaultChecked
-            className="mt-1 h-5 w-5 shrink-0 accent-albastru"
+            className="mt-1 h-5 w-5 shrink-0 accent-portocaliu"
           />
           <span className="text-sm">
             <strong>Grupele se reformează.</strong>{" "}
@@ -152,7 +152,7 @@ export function FormularInchidereAn({
             value="da"
             defaultChecked={zilePlan > 0}
             disabled={zilePlan === 0}
-            className="mt-1 h-5 w-5 shrink-0 accent-albastru"
+            className="mt-1 h-5 w-5 shrink-0 accent-portocaliu"
           />
           <span className="text-sm">
             <strong>Planul de citire se închide.</strong>{" "}
@@ -165,7 +165,7 @@ export function FormularInchidereAn({
         </label>
       </section>
 
-      <section className="rounded-2xl border border-red-200 bg-red-50/50 p-4">
+      <section className="card bg-red-50 p-4">
         <h2 className="mb-1 titlu-sectiune text-red-800">3. Confirmă</h2>
         <p className="mb-3 text-xs text-red-800/90">
           Schimbările de mai sus nu se pot anula dintr-un buton. Înainte de ele,

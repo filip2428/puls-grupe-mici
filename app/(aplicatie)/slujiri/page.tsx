@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CapPagina, CAPURI } from "@/componente/CapPagina";
 import {
   FormularEchipaNoua,
   FormularProgramareEditare,
@@ -20,6 +21,7 @@ import { dataAzi } from "@/lib/util/date";
 import { stergeProgramare } from "./actions";
 
 export const metadata = { title: "Slujiri · Puls" };
+export const viewport = { themeColor: "#6ed0d3" };
 
 export default async function PaginaSlujiri() {
   const lider = await ceruteLider();
@@ -52,14 +54,14 @@ export default async function PaginaSlujiri() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
+      <CapPagina {...CAPURI["/slujiri"]}>
         <h1 className="titlu-pagina">Slujiri</h1>
-        <p className="text-sm text-cenusiu">
+        <p className="max-w-[14rem] text-sm font-semibold sm:max-w-md">
           {esteAdmin
             ? "Calendarul slujirilor și locurile în care sunt implicați pulsiștii."
             : "Când slujește grupa ta și unde slujesc pulsiștii tăi."}
         </p>
-      </div>
+      </CapPagina>
 
       {/* Ce urmează */}
       <section className="card p-4">
@@ -79,7 +81,7 @@ export default async function PaginaSlujiri() {
                 <RandProgramare programare={p} azi={azi} poateFacePrezenta />
                 {esteAdmin && (
                   <details className="mt-2">
-                    <summary className="min-h-9 cursor-pointer py-1 text-xs text-albastru">
+                    <summary className="min-h-9 cursor-pointer py-1 text-xs text-maro">
                       modifică
                     </summary>
                     <div className="pt-2">
@@ -122,7 +124,7 @@ export default async function PaginaSlujiri() {
         <TitluSectiune icoana="slujiri" className="mb-1">
           Locuri de slujire
         </TitluSectiune>
-        <p className="mb-3 pl-12 text-xs text-cenusiu">
+        <p className="mb-3 text-xs text-cenusiu">
           Harvest Kids, cafeneaua, laudă... Intră într-unul ca să vezi cine slujește acolo.
         </p>
 
@@ -168,9 +170,9 @@ export default async function PaginaSlujiri() {
       {esteAdmin && (
         <>
           {faraProgramare.length > 0 && (
-            <section className="card border-lime bg-lime/15 p-4">
+            <section className="card bg-turcoaz-pal p-4">
               <h2 className="titlu-sectiune">Grupe neprogramate</h2>
-              <p className="mt-1 text-xs text-carbune/80">
+              <p className="mt-1 text-xs text-maro/80">
                 N-au nimic în calendar de acum înainte:{" "}
                 {faraProgramare.map((g) => g.nume).join(", ")}.
               </p>
@@ -179,7 +181,7 @@ export default async function PaginaSlujiri() {
 
           <section className="card p-4">
             <details>
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-albastru">
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-maro">
                 + Programează o slujire
               </summary>
               <div className="pt-2">
@@ -194,7 +196,7 @@ export default async function PaginaSlujiri() {
 
           <section className="card p-4">
             <details>
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-albastru">
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-maro">
                 + Adaugă un loc de slujire
               </summary>
               <div className="pt-2">

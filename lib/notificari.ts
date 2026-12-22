@@ -18,6 +18,7 @@ import {
 } from "@/lib/db/schema";
 import { alerteAbsenteGrupa } from "@/lib/interogari/statistici";
 import { grupeFaraCitireCompletata } from "@/lib/interogari/citire";
+import { prezentaPeZile } from "@/lib/interogari/grupe";
 import { liderilDeAnuntat } from "@/lib/interogari/slujiri";
 import { pushConfigurat, trimitePush } from "@/lib/push";
 import {
@@ -233,30 +234,30 @@ async function notificariPrezentaLipsa(azi: string): Promise<NotificareNoua[]> {
     .where(eq(grupe.activa, true));
   if (active.length === 0) return [];
 
-  const facute = await db
-    .select({ grupaId: intalniri.grupaId, data: intalniri.data })
-    .from(intalniri)
-    .where(
-      and(
-        inArray(
-          intalniri.grupaId,
-          active.map((g) => g.id),
-        ),
-        inArray(intalniri.data, zile),
-      ),
-    );
-  const existente = new Set(facute.map((f) => `${f.grupaId}:${f.data}`));
+  const prezenta = await prezentaPeZile(
+    active.map((g) => g.id),
+    zile,
+  );
 
   const lipsa: {
     grupaId: number;
     nume: string;
     data: string;
     titlu: string;
+    /** Câți au rămas fără bifă, dacă foaia a fost începută. */
+    ramasi: number | null;
   }[] = [];
   for (const [data, titlu] of peZi) {
     for (const g of active) {
-      if (existente.has(`${g.id}:${data}`)) continue;
-      lipsa.push({ grupaId: g.id, nume: g.nume, data, titlu });
+      const p = prezenta.get(`${g.id}:${data}`);
+      if (p && p.nemarcati === 0) continue;
+      lipsa.push({
+        grupaId: g.id,
+        nume: g.nume,
+        data,
+        titlu,
+        ramasi: p?.nemarcati ?? null,
+      });
     }
   }
   if (lipsa.length === 0) return [];
@@ -271,8 +272,14 @@ async function notificariPrezentaLipsa(azi: string): Promise<NotificareNoua[]> {
         liderId: lider.liderId,
         tip: "prezenta",
         cheie: `prezenta:${l.grupaId}:${l.data}`,
-        titlu: `Prezența de ${dataScurta(l.data)} n-a fost completată`,
-        mesaj: `La ${l.titlu} de ${ZILE_SAPTAMANA[ziSaptamanii(l.data)]}, ${dataScurta(l.data)}, s-a stat pe grupe mici, dar prezența grupei ${l.nume} nu e trecută. Se poate completa și acum.`,
+        titlu:
+          l.ramasi === null
+            ? `Prezența de ${dataScurta(l.data)} n-a fost completată`
+            : `Prezența de ${dataScurta(l.data)} a rămas la jumătate`,
+        mesaj:
+          l.ramasi !== null
+            ? `La grupa ${l.nume} ${l.ramasi === 1 ? "a rămas un pulsist nemarcat" : `au rămas ${l.ramasi} pulsiști nemarcați`}. Ce ai bifat e salvat - mai e de terminat.`
+            : `La ${l.titlu} de ${ZILE_SAPTAMANA[ziSaptamanii(l.data)]}, ${dataScurta(l.data)}, s-a stat pe grupe mici, dar prezența grupei ${l.nume} nu e trecută. Se poate completa și acum.`,
         link: `/grupe/${l.grupaId}/prezenta?data=${l.data}`,
       });
     }

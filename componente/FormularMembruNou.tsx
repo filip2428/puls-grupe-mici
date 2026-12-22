@@ -147,12 +147,12 @@ export function FormularMembruNou({ grupaId }: { grupaId: number }) {
 
       {stare.eroare && <p className="text-sm text-red-700">{stare.eroare}</p>}
       {stare.cereConfirmare && (
-        <label className="flex items-start gap-2 rounded-xl bg-lime/20 p-3 text-sm">
+        <label className="flex items-start gap-2 rounded-xl bg-turcoaz-pal p-3 text-sm">
           <input
             type="checkbox"
             name="confirmDuplicat"
             value="da"
-            className="mt-0.5 size-5 shrink-0 accent-albastru"
+            className="mt-0.5 size-5 shrink-0 accent-portocaliu"
           />
           <span>E altcineva, doar că îl cheamă la fel. Scrie-l ca pulsist nou.</span>
         </label>

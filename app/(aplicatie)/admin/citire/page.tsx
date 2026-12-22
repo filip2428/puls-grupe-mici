@@ -31,7 +31,7 @@ export default async function PaginaPlanCitire() {
       </div>
 
       {plan.length === 0 ? (
-        <section className="card bg-lime/25 p-4 text-sm">
+        <section className="card bg-turcoaz-pal p-4 text-sm">
           Nu e încărcat încă niciun plan. Până nu e, liderii nu au ce bifa.
         </section>
       ) : (
@@ -64,7 +64,7 @@ export default async function PaginaPlanCitire() {
           )}
 
           <details className="mt-3 border-t border-linie pt-3">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-albastru">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-maro">
               Cărțile din plan ({carti.length})
             </summary>
             <p className="mb-2 text-xs text-cenusiu">
@@ -73,7 +73,7 @@ export default async function PaginaPlanCitire() {
             </p>
             <ul className="flex flex-wrap gap-1.5">
               {carti.map((c) => (
-                <li key={c} className="rounded-full bg-fundal px-2 py-1 text-xs">
+                <li key={c} className="rounded-md bg-insigna px-2 py-1 text-xs">
                   {c}
                 </li>
               ))}
@@ -101,7 +101,7 @@ export default async function PaginaPlanCitire() {
       </section>
 
       {plan.length > 0 && (
-        <details className="rounded-xl border border-red-200 bg-red-50/50 p-3">
+        <details className="card bg-red-50 p-3">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-red-800">
             Scoate planul
           </summary>

@@ -198,7 +198,7 @@ export function FormularEditareMembru({
         se hotărăște din CSS, după `:checked`.
       */}
       <fieldset className="rounded-xl border border-linie p-3">
-        <legend className="px-1 text-xs font-bold text-cenusiu uppercase">
+        <legend className="px-1 titlu-mic">
           Biserica
         </legend>
         <div className="grid grid-cols-2 gap-2">
@@ -254,9 +254,9 @@ export function FormularEditareMembru({
 
         <details
           key={`noua-${initial.bisericaId ?? "gol"}`}
-          className="mt-2 rounded-xl bg-fundal px-3"
+          className="mt-2 rounded-xl bg-insigna px-3"
         >
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-albastru">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-maro">
             Nu e în listă? Adaugă o biserică
           </summary>
           <div className="flex flex-col gap-3 pb-3">
@@ -315,7 +315,7 @@ export function FormularEditareMembru({
         veniți de ani de zile, care încă n-au făcut pasul.
       */}
       <fieldset className="rounded-xl border border-linie p-3">
-        <legend className="px-1 text-xs font-bold text-cenusiu uppercase">
+        <legend className="px-1 titlu-mic">
           Botez
         </legend>
         <div className="grid grid-cols-2 gap-2">
@@ -360,7 +360,7 @@ export function FormularEditareMembru({
         scos. De-aia caseta se colorează abia când e scoasă bifa.
       */}
       <fieldset className="rounded-xl border border-linie p-3">
-        <legend className="px-1 text-xs font-bold text-cenusiu uppercase">
+        <legend className="px-1 titlu-mic">
           Poze și filmări
         </legend>
         <label
@@ -374,7 +374,7 @@ export function FormularEditareMembru({
             value="da"
             checked={acordImagine}
             onChange={(e) => setAcordImagine(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-albastru"
+            className="mt-0.5 size-5 shrink-0 accent-portocaliu"
           />
           <span>
             Părinții au dat acordul ca el să apară în pozele și în filmările
@@ -389,7 +389,7 @@ export function FormularEditareMembru({
       </fieldset>
 
       <fieldset className="rounded-xl border border-linie p-3">
-        <legend className="px-1 text-xs font-bold text-cenusiu uppercase">
+        <legend className="px-1 titlu-mic">
           Părinți
         </legend>
         <div className="flex flex-col gap-4">
@@ -556,7 +556,7 @@ function Cartonas({
   explicatie: string;
 }) {
   return (
-    <label className="flex min-h-14 cursor-pointer flex-col justify-center rounded-xl border border-linie-tare bg-hartie px-3 py-2 has-[:checked]:border-albastru has-[:checked]:bg-albastru/10 has-[:checked]:text-albastru has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-albastru-deschis/40">
+    <label className="flex min-h-14 cursor-pointer flex-col justify-center rounded-xl border border-linie-tare bg-hartie px-3 py-2 has-[:checked]:border-maro has-[:checked]:bg-turcoaz-pal has-[:checked]:text-maro has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-portocaliu/50">
       <input
         type="radio"
         name={camp}

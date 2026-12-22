@@ -40,7 +40,7 @@ export default async function PaginaAn() {
                   className="flex min-h-11 items-center justify-between gap-3 py-2.5"
                 >
                   <span>
-                    <span className="block text-sm font-semibold text-albastru">
+                    <span className="block text-sm font-semibold text-maro">
                       {a.nume}
                     </span>
                     <span className="text-xs text-cenusiu">
@@ -60,7 +60,7 @@ export default async function PaginaAn() {
       <div>
         <h2 className="text-base font-bold">Închide anul</h2>
         {dejaInchis && (
-          <p className="mt-1 rounded-xl bg-lime/25 px-3 py-2 text-xs">
+          <p className="mt-1 rounded-xl bg-turcoaz-pal px-3 py-2 text-xs">
             Anul {propus.nume} e deja arhivat. Închide-l din nou doar dacă știi de
             ce - se face încă o arhivă și se aplică din nou schimbările bifate.
           </p>

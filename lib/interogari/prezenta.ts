@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
@@ -65,93 +65,102 @@ export async function foaiaDePrezenta(
   };
 }
 
-export type DatePrezenta = {
+/**
+ * Cât timp ține „aceeași ședință" de bifat. Foaia se salvează la fiecare
+ * atingere; în jurnal intră o singură dată, nu de zece ori pe seară.
+ */
+export const PAUZA_JURNAL_MS = 30 * 60 * 1000;
+
+export type SchimbariPrezenta = {
   grupaId: number;
   data: string;
   liderId: number;
   prinInlocuire: boolean;
-  subiect: string | null;
-  nota: string | null;
-  numarInvitati: number;
-  stari: Record<number, StarePrezenta>;
+  /** Lipsă = neatins. `null` = șters. */
+  subiect?: string | null;
+  nota?: string | null;
+  /** Doar bifele atinse acum, nu toată foaia. */
+  stari: Record<string, StarePrezenta>;
 };
 
 export type RezultatSalvare = {
-  intalnireId: number;
-  prezenti: number;
-  total: number;
   eraNoua: boolean;
+  /** Dacă schimbarea merită un rând în jurnal. */
+  deJurnal: boolean;
 };
 
 /**
- * Salvează prezența unei întâlniri (o creează dacă nu există).
- * Acceptă doar membri care chiar aparțin grupei - restul sunt ignorați.
+ * Salvează ce s-a schimbat pe foaia unei întâlniri (o creează la prima bifă).
+ *
+ * Primește doar schimbările, dinadins: doi lideri care bifează deodată nu-și
+ * șterg unul altuia bifele. Acceptă doar membri care chiar aparțin grupei.
  */
-export async function salveazaPrezenta(
-  date: DatePrezenta,
+export async function salveazaSchimbarile(
+  date: SchimbariPrezenta,
 ): Promise<RezultatSalvare> {
-  const membriGrupa = await db
+  const aiGrupei = await db
     .select({ id: tabelMembri.id })
     .from(tabelMembri)
     .where(eq(tabelMembri.grupaId, date.grupaId));
-  const idValide = new Set(membriGrupa.map((m) => m.id));
+  const idValide = new Set(aiGrupei.map((m) => m.id));
 
-  const [existenta] = await db
-    .select()
-    .from(intalniri)
-    .where(
-      and(eq(intalniri.grupaId, date.grupaId), eq(intalniri.data, date.data)),
+  const bife = Object.entries(date.stari)
+    .map(([id, stare]) => ({ membruId: Number(id), stare }))
+    .filter((b) => idValide.has(b.membruId));
+
+  // Ce n-a fost atins rămâne `undefined`, iar Drizzle nu-l pune în UPDATE.
+  const campuri = {
+    subiect: date.subiect,
+    nota: date.nota,
+    marcatDeId: date.liderId,
+    prinInlocuire: date.prinInlocuire,
+  };
+
+  return db.transaction(async (tx) => {
+    const unde = and(
+      eq(intalniri.grupaId, date.grupaId),
+      eq(intalniri.data, date.data),
     );
-
-  let intalnireId: number;
-  const eraNoua = !existenta;
-
-  if (existenta) {
-    await db
-      .update(intalniri)
-      .set({
-        subiect: date.subiect,
-        nota: date.nota,
-        numarInvitati: date.numarInvitati,
-        marcatDeId: date.liderId,
-        prinInlocuire: date.prinInlocuire,
-        actualizatLa: new Date(),
-      })
-      .where(eq(intalniri.id, existenta.id));
-    intalnireId = existenta.id;
-  } else {
-    const [creata] = await db
+    // Doi lideri pot începe foaia în aceeași clipă: rămâne o singură întâlnire.
+    const [creata] = await tx
       .insert(intalniri)
-      .values({
-        grupaId: date.grupaId,
-        data: date.data,
-        subiect: date.subiect,
-        nota: date.nota,
-        numarInvitati: date.numarInvitati,
-        marcatDeId: date.liderId,
-        prinInlocuire: date.prinInlocuire,
-      })
+      .values({ grupaId: date.grupaId, data: date.data, ...campuri })
+      .onConflictDoNothing()
       .returning({ id: intalniri.id });
-    intalnireId = creata.id;
-  }
 
-  let prezenti = 0;
-  let total = 0;
+    let intalnireId: number;
+    let deJurnal = true;
+    if (creata) {
+      intalnireId = creata.id;
+    } else {
+      const [existenta] = await tx
+        .select({
+          id: intalniri.id,
+          marcatDeId: intalniri.marcatDeId,
+          actualizatLa: intalniri.actualizatLa,
+        })
+        .from(intalniri)
+        .where(unde);
+      intalnireId = existenta.id;
+      deJurnal =
+        existenta.marcatDeId !== date.liderId ||
+        Date.now() - existenta.actualizatLa.getTime() > PAUZA_JURNAL_MS;
+      await tx
+        .update(intalniri)
+        .set({ ...campuri, actualizatLa: new Date() })
+        .where(eq(intalniri.id, intalnireId));
+    }
 
-  for (const [membruIdText, stare] of Object.entries(date.stari)) {
-    const membruId = Number(membruIdText);
-    if (!idValide.has(membruId)) continue;
-    total++;
-    if (stare === "prezent") prezenti++;
+    if (bife.length > 0) {
+      await tx
+        .insert(prezente)
+        .values(bife.map((b) => ({ intalnireId, ...b })))
+        .onConflictDoUpdate({
+          target: [prezente.intalnireId, prezente.membruId],
+          set: { stare: sql`excluded.stare` },
+        });
+    }
 
-    await db
-      .insert(prezente)
-      .values({ intalnireId, membruId, stare })
-      .onConflictDoUpdate({
-        target: [prezente.intalnireId, prezente.membruId],
-        set: { stare },
-      });
-  }
-
-  return { intalnireId, prezenti, total, eraNoua };
+    return { eraNoua: !!creata, deJurnal };
+  });
 }
