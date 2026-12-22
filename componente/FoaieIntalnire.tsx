@@ -11,7 +11,9 @@ import {
   type RezultatBifa,
   type RezultatMusafir,
 } from "@/app/(aplicatie)/calendar/[id]/prezenta/actions";
+import { AtentionareIesire } from "@/componente/AtentionareIesire";
 import { Icoana } from "@/componente/Icoane";
+import { usePazaIesire } from "@/componente/pazaIesire";
 import { PrezentaFacuta } from "@/componente/PrezentaFacuta";
 import type { PersoanaLaIntalnire } from "@/lib/interogari/prezenta-eveniment";
 import { normalizeaza } from "@/lib/util/text";
@@ -84,6 +86,16 @@ export function FoaieIntalnire({
     dacă una nu s-a salvat, se renunță la ea și rămâne eroarea.
   */
   const [vreaGata, setVreaGata] = useState(false);
+
+  /*
+    Aici nu există „neterminată": cine nu e bifat n-a venit, iar la ușă bifează
+    mai mulți lideri. La ieșire se întreabă doar dacă o bifă n-a ajuns la server.
+  */
+  const paza = usePazaIesire({
+    atentioneaza: eroare !== null || (faraSemnal && asteptare.size > 0),
+    laInchidere: eroare !== null || asteptare.size > 0,
+    inapoi: "/calendar",
+  });
 
   const [adaugati, setAdaugati] = useState<PersoanaLaIntalnire[]>([]);
   const [cautare, setCautare] = useState("");
@@ -383,6 +395,22 @@ export function FoaieIntalnire({
           )}
         </div>
       </div>
+
+      {paza.intreaba && (
+        <AtentionareIesire
+          titlu={
+            eroare ? "O bifă nu s-a salvat" : "Bifele așteaptă semnal"
+          }
+          text={
+            eroare
+              ? "Uită-te încă o dată pe listă și atinge din nou numele care lipsește."
+              : "Ultimele n-au ajuns încă la server. Rămâi pe foaie până revine semnalul, altfel s-ar putea pierde."
+          }
+          ramai="Rămân aici"
+          onRamane={paza.ramane}
+          onIese={paza.iese}
+        />
+      )}
 
       {vreaGata && asteptare.size === 0 && (
         <PrezentaFacuta

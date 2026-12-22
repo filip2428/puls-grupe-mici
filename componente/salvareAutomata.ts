@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import type { SchimbariFoaie } from "@/app/(aplicatie)/grupe/[id]/prezenta/actions";
 
@@ -26,6 +26,8 @@ const aduna = (vechi: SchimbariFoaie, noi: Partial<SchimbariFoaie>) => ({
  * Dacă una nu reușește, schimbările ei rămân aici și pleacă din nou la
  * următoarea atingere sau din „Încearcă din nou". Fără semnal nu e eroare:
  * Next ține cererea și o trimite singur când revine netul.
+ *
+ * Ce se întâmplă la ieșirea cu ceva nesalvat e treaba lui `usePazaIesire`.
  */
 export function useSalvareAutomata(
   trimite: (schimbari: SchimbariFoaie) => Promise<{ eroare?: string }>,
@@ -85,14 +87,6 @@ export function useSalvareAutomata(
     ceas.current = setTimeout(() => void salveaza(), intarziere);
   }
 
-  // Închide fila cu ceva nesalvat: browserul întreabă întâi.
-  const nesalvat = stare === "se-salveaza" || stare === "eroare";
-  useEffect(() => {
-    if (!nesalvat) return;
-    const intreaba = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", intreaba);
-    return () => window.removeEventListener("beforeunload", intreaba);
-  }, [nesalvat]);
 
   return { stare, eroare, noteaza, salveaza };
 }

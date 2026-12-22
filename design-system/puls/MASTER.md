@@ -104,6 +104,9 @@ Iconița aplicației se generează cu `npm run icoane`. Când se schimbă, creș
 - Butonul principal al unei foi nu stă blocat fără explicație: spune ce mai e de
   făcut („Mai ai 3 de marcat”) și te duce acolo. „Gata” confirmă doar după ce a
   răspuns serverul.
+- Ieșirea dintr-o prezență începută și neterminată întreabă întâi
+  (`usePazaIesire` + `AtentionareIesire`); butonul principal te ține pe foaie.
+  O foaie neatinsă nu întreabă.
 - Starea nu se spune doar prin culoare: prezent/anunțat/absent au și iconiță și
   text, iar rândul nemarcat e alb, cel marcat e plin.
 - Focus vizibil (`:focus-visible`) - nu-l scoate.

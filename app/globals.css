@@ -606,6 +606,46 @@ select.camp {
 }
 
 /*
+  Întrebarea de la ieșirea dintr-o prezență neterminată. Spre deosebire de
+  `.facuta` nu acoperă tot ecranul: foaia se vede în spate, că acolo rămâi.
+  Pe telefon stă jos, la degetul mare; pe ecran lat, la mijloc.
+*/
+.atentionare {
+  position: fixed;
+  inset: auto 0 0;
+  margin: auto auto max(env(safe-area-inset-bottom), 0.75rem);
+  width: calc(100% - 1.5rem);
+  max-width: 26rem;
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border-radius: 1.75rem;
+  background-color: var(--color-hartie);
+  color: var(--color-maro);
+  animation: atentionare-apare 180ms ease-out;
+}
+.atentionare::backdrop {
+  background-color: rgb(46 32 21 / 0.55);
+}
+@keyframes atentionare-apare {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+@media (min-width: 640px) {
+  .atentionare {
+    inset: 0;
+    margin: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atentionare {
+    animation: none;
+  }
+}
+
+/*
   Antetul: logo-ul și butoanele, direct pe culoarea paginii. Nu se ține după
   tine la derulare - clopoțelul și setările le deschizi rar, iar lista are
   nevoie de loc.

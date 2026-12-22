@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useOffline } from "next/offline";
 import { useState } from "react";
 
+import { AtentionareIesire } from "@/componente/AtentionareIesire";
 import { Icoana } from "@/componente/Icoane";
+import { usePazaIesire } from "@/componente/pazaIesire";
 import { PrezentaFacuta } from "@/componente/PrezentaFacuta";
 import type { StareSalvare } from "@/componente/salvareAutomata";
 import type { StarePrezenta } from "@/lib/db/schema";
@@ -41,6 +43,10 @@ export const idRand = (persoanaId: number) => `rand-${persoanaId}`;
  * Butonul spune mereu ce mai e de făcut și nu e niciodată blocat. Cât mai
  * sunt oameni nemarcați, te duce la primul; când sunt toți, e „Gata", iar
  * „Gata" așteaptă confirmarea serverului și deschide `PrezentaFacuta`.
+ *
+ * Tot de aici se întreabă la ieșire, dacă prezența e începută și neterminată
+ * sau dacă ceva n-a ajuns la server. O foaie pe care n-ai atins nimic nu
+ * întreabă: ai intrat doar să te uiți.
  */
 export function BaraPrezenta({
   numere,
@@ -80,8 +86,18 @@ export function BaraPrezenta({
       ? `+ ${musafiri} ${musafiri === 1 ? "musafir" : "musafiri"}`
       : undefined;
 
+  const nesalvat = stare === "eroare" || (stare === "se-salveaza" && faraSemnal);
+  const inceputa = ramasi < numere.total || stare !== "neatins";
+  const paza = usePazaIesire({
+    atentioneaza: nesalvat || (inceputa && ramasi > 0),
+    laInchidere:
+      nesalvat || stare === "se-salveaza" || (inceputa && ramasi > 0),
+    inapoi: inapoi.href,
+  });
+
   function arataPrimul() {
     const id = numere.nemarcati[0];
+    if (id === undefined) return;
     const rand = document.getElementById(idRand(id));
     const lin = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     rand?.scrollIntoView({ block: "center", behavior: lin ? "smooth" : "auto" });
@@ -184,6 +200,17 @@ export function BaraPrezenta({
         </div>
       </div>
 
+      {paza.intreaba && (
+        <AtentionareIesire
+          {...intrebarea(ramasi, stare, faraSemnal)}
+          onRamane={() => {
+            paza.ramane();
+            if (!nesalvat) arataPrimul();
+          }}
+          onIese={paza.iese}
+        />
+      )}
+
       {facuta && (
         <PrezentaFacuta
           titlu="Prezența e făcută"
@@ -215,4 +242,36 @@ export function BaraPrezenta({
       )}
     </>
   );
+}
+
+/** Ce spune întrebarea de la ieșire: întâi ce s-ar pierde, apoi ce lipsește. */
+function intrebarea(ramasi: number, stare: StareSalvare, faraSemnal: boolean) {
+  if (stare === "eroare") {
+    return {
+      titlu: "Ultimele bife nu s-au salvat",
+      text: "Dacă ieși acum, se pierd. Rămâi pe foaie și apasă „Încearcă din nou”.",
+      ramai: "Rămân aici",
+    };
+  }
+  if (stare === "se-salveaza" && faraSemnal) {
+    return {
+      titlu: "Bifele așteaptă semnal",
+      text: "Ultimele n-au ajuns încă la server. Rămâi pe foaie până revine semnalul, altfel s-ar putea pierde.",
+      ramai: "Rămân aici",
+    };
+  }
+  // S-a rezolvat cât era întrebarea pe ecran: a revenit semnalul.
+  if (ramasi === 0) {
+    return {
+      titlu: "Acum e totul salvat",
+      text: "Toți sunt marcați, deci poți ieși.",
+      ramai: "Rămân aici",
+      iesi: "Ies",
+    };
+  }
+  return {
+    titlu: "Prezența nu e gata",
+    text: `${ramasi === 1 ? "A rămas unul nemarcat" : `Au rămas ${ramasi} nemarcați`}. Ce ai bifat până acum e salvat și poți continua și mai târziu.`,
+    ramai: "Continui prezența",
+  };
 }
