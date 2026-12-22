@@ -12,6 +12,7 @@ import {
   prezente,
   type StarePrezenta,
 } from "@/lib/db/schema";
+import { eSearaDeGrupe } from "@/lib/interogari/seri-grupe";
 
 /**
  * Prezența dintr-o singură seară - de obicei o vineri - pe toate grupele
@@ -102,7 +103,7 @@ export async function prezentaDinSeara(
 
   const inGrupe = grupaIds ? inArray(intalniri.grupaId, grupaIds) : undefined;
 
-  const [bife, grupeleVazute, cuToti] = await Promise.all([
+  const [bife, grupeleVazute, cuToti, inCalendar] = await Promise.all([
     db
       .select({
         grupaId: intalniri.grupaId,
@@ -121,6 +122,7 @@ export async function prezentaDinSeara(
       .from(grupe)
       .where(grupaIds ? inArray(grupe.id, grupaIds) : undefined),
     cineAVenitLaCuToti(data, grupaIds),
+    eSearaDeGrupe(data),
   ]);
 
   const numeGrupa = new Map(grupeleVazute.map((g) => [g.id, g.nume]));
@@ -168,11 +170,11 @@ export async function prezentaDinSeara(
     data,
     grupe: grupele,
     /*
-      Doar dacă măcar o grupă a făcut prezența: altfel ziua nu e o seară de
-      grupe, iar lista ar spune „n-au completat" despre toată lumea.
+      Doar dacă măcar o grupă a făcut prezența și ziua e în calendar pe grupe
+      mici: altfel celelalte grupe n-aveau ce completa.
     */
     faraPrezenta:
-      grupele.length === 0
+      grupele.length === 0 || !inCalendar
         ? []
         : grupeleVazute
             .filter((g) => g.activa && !peGrupa.has(g.id))

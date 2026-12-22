@@ -76,8 +76,9 @@ export async function creeazaFormular(cerut: Model, evenimentId: number | null) 
     : [];
   const inceput = formularDinModel(model, intalnire ?? null);
 
+  const inscriere = MODELE.find((m) => m.cheie === model)?.inscriere ?? false;
   let inchideLa: string | null = null;
-  if (intalnire && MODELE.find((m) => m.cheie === model)?.inscriere) {
+  if (intalnire && inscriere) {
     // Înscrierea se închide când începe seara.
     const { data, ora } = intalnire;
     const inceputul = `${data}T${/^\d{2}:\d{2}$/.test(ora ?? "") ? ora : "23:59"}`;
@@ -96,6 +97,7 @@ export async function creeazaFormular(cerut: Model, evenimentId: number | null) 
       mesajInchis: inceput.mesajInchis || null,
       inchideLa,
       evenimentId: intalnire?.id ?? null,
+      prezentaDupaInscrieri: inscriere,
       creatDeId: admin.id,
     })
     .returning({ id: formulare.id });
@@ -127,6 +129,7 @@ export async function copiazaFormularul(formularId: number) {
       mesajInchis: f.mesajInchis,
       butonText: f.butonText,
       butonLink: f.butonLink,
+      prezentaDupaInscrieri: f.prezentaDupaInscrieri,
       creatDeId: admin.id,
     })
     .returning({ id: formulare.id });
@@ -191,6 +194,7 @@ const schemaFormular = z.object({
   butonText: z.string().max(60),
   butonLink: z.string().max(500),
   evenimentId: z.number().int().positive().nullable(),
+  prezentaDupaInscrieri: z.boolean(),
 });
 
 /** Salvează tot formularul. O cheamă editorul, singur, după fiecare schimbare. */
@@ -246,6 +250,7 @@ export async function salveazaFormularul(
       butonText: date.butonText.trim() || null,
       butonLink: link || null,
       evenimentId: date.evenimentId,
+      prezentaDupaInscrieri: date.prezentaDupaInscrieri,
     })
     .where(eq(formulare.id, f.id));
   if (date.unSingurRaspuns !== f.unSingurRaspuns) {

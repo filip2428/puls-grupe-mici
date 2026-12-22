@@ -6,11 +6,18 @@ import { ceruteLider } from "@/lib/auth/sesiune";
 import { grupeAccesibile, type GrupaAccesibila } from "@/lib/interogari/acces";
 import { prezentaPeZile } from "@/lib/interogari/grupe";
 import { intalnirileCuTotiDin } from "@/lib/interogari/prezenta-eveniment";
+import { serileDeGrupe } from "@/lib/interogari/seri-grupe";
 import {
   rezumatGrupe,
   type RezumatGrupaAdmin,
 } from "@/lib/interogari/statistici";
-import { dataAzi, dataLunga, dataScurta } from "@/lib/util/date";
+import {
+  adaugaZile,
+  dataAzi,
+  dataLunga,
+  dataScurta,
+  ziuaPeScurt,
+} from "@/lib/util/date";
 
 export const metadata = { title: "Grupele mele · Puls" };
 export const viewport = { themeColor: "#6ed0d3" };
@@ -18,18 +25,28 @@ export const viewport = { themeColor: "#6ed0d3" };
 export default async function PaginaGrupe() {
   const lider = await ceruteLider();
   const esteAdmin = lider.rol === "admin";
-  const grupe = await grupeAccesibile(lider);
   const azi = dataAzi();
+  // Seara de azi sau, dacă azi nu e, ultima dinainte.
+  const [grupe, [seara = null]] = await Promise.all([
+    grupeAccesibile(lider),
+    serileDeGrupe(azi, 1),
+  ]);
 
-  const [rezumate, cuPrezentaAzi, cuTotiAzi] = await Promise.all([
+  const [rezumate, prezentaSerii, cuTotiAzi] = await Promise.all([
     rezumatGrupe({ ids: grupe.map((g) => g.id) }),
     prezentaPeZile(
       grupe.map((g) => g.id),
-      [azi],
+      seara ? [seara] : [],
     ),
     intalnirileCuTotiDin(azi),
   ]);
   const dupaId = new Map(rezumate.map((r) => [r.grupaId, r]));
+  const nemarcatiLa = (grupaId: number) => {
+    const p = prezentaSerii.get(`${grupaId}:${seara}`);
+    if (!p) return null;
+    // La o seară mai veche, cine s-a mutat între timp la grupă ar părea uitat.
+    return seara && seara >= adaugaZile(azi, -7) ? p.nemarcati : 0;
+  };
 
   /*
     Un lider are o singură grupă a lui și, cel mult, ține locul la altele.
@@ -122,7 +139,8 @@ export default async function PaginaGrupe() {
             key={g.id}
             grupa={g}
             rezumat={dupaId.get(g.id)}
-            nemarcatiAzi={cuPrezentaAzi.get(`${g.id}:${azi}`)?.nemarcati ?? null}
+            nemarcati={nemarcatiLa(g.id)}
+            seara={seara}
             azi={azi}
           />
         ))}
@@ -142,7 +160,8 @@ export default async function PaginaGrupe() {
                 key={g.id}
                 grupa={g}
                 rezumat={dupaId.get(g.id)}
-                nemarcatiAzi={cuPrezentaAzi.get(`${g.id}:${azi}`)?.nemarcati ?? null}
+                nemarcati={nemarcatiLa(g.id)}
+                seara={seara}
                 azi={azi}
               />
             ))}
@@ -157,13 +176,16 @@ export default async function PaginaGrupe() {
 function CardGrupa({
   grupa: g,
   rezumat: r,
-  nemarcatiAzi,
+  nemarcati,
+  seara,
   azi,
 }: {
   grupa: GrupaAccesibila;
   rezumat: RezumatGrupaAdmin | undefined;
-  /** Câți n-au bifă azi: 0 = prezența e făcută, `null` = nici începută. */
-  nemarcatiAzi: number | null;
+  /** Câți n-au bifă în seara aia: 0 = prezența e făcută, `null` = nici începută. */
+  nemarcati: number | null;
+  /** Ultima seară pe grupe mici din calendar; null = niciuna încă. */
+  seara: string | null;
   azi: string;
 }) {
   return (
@@ -247,19 +269,21 @@ function CardGrupa({
         </dl>
       </Link>
 
-      <div className="px-4 pb-4">
-        <Link
-          href={`/grupe/${g.id}/prezenta?data=${azi}`}
-          className={`buton w-full ${nemarcatiAzi === 0 ? "buton-secundar" : "buton-principal"}`}
-        >
-          <Icoana nume="bifa" marime={18} grosime={2.1} />
-          {nemarcatiAzi === null
-            ? "Fă prezența de azi"
-            : nemarcatiAzi === 0
-              ? "Prezența de azi e făcută"
-              : `Termină prezența: ${nemarcatiAzi} ${nemarcatiAzi === 1 ? "rămas" : "rămași"}`}
-        </Link>
-      </div>
+      {seara && (
+        <div className="px-4 pb-4">
+          <Link
+            href={`/grupe/${g.id}/prezenta?data=${seara}`}
+            className={`buton w-full ${nemarcati === 0 ? "buton-secundar" : "buton-principal"}`}
+          >
+            <Icoana nume="bifa" marime={18} grosime={2.1} />
+            {nemarcati === null
+              ? `Fă prezența de ${ziuaPeScurt(seara, azi)}`
+              : nemarcati === 0
+                ? `Prezența de ${ziuaPeScurt(seara, azi)} e făcută`
+                : `Termină prezența: ${nemarcati} ${nemarcati === 1 ? "rămas" : "rămași"}`}
+          </Link>
+        </div>
+      )}
     </li>
   );
 }

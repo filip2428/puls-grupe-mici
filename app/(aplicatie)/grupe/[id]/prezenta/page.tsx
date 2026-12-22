@@ -8,7 +8,9 @@ import { verificaAccesGrupa } from "@/lib/interogari/acces";
 import { absentiiNeanuntati } from "@/lib/interogari/anunt-parinti";
 import { grupa as iaGrupa } from "@/lib/interogari/grupe";
 import { foaiaDePrezenta } from "@/lib/interogari/prezenta";
-import { dataAzi, dataLunga, esteDataValida } from "@/lib/util/date";
+import { intalnirileCuTotiDin } from "@/lib/interogari/prezenta-eveniment";
+import { eSearaDeGrupe, serileDeGrupe } from "@/lib/interogari/seri-grupe";
+import { dataAzi, dataLunga, esteDataValida, ziuaPeScurt } from "@/lib/util/date";
 import { stergeIntalnirea } from "./actions";
 
 export default async function PaginaPrezenta({
@@ -28,13 +30,17 @@ export default async function PaginaPrezenta({
   if (!g) notFound();
 
   const cerut = typeof cautare.data === "string" ? cautare.data : "";
-  const data = esteDataValida(cerut) ? cerut : dataAzi();
-  const [foaie, absenti] = await Promise.all([
+  const azi = dataAzi();
+  const serile = await serileDeGrupe(azi, 3);
+  const data = esteDataValida(cerut) ? cerut : (serile[0] ?? azi);
+  const [foaie, absenti, inCalendar, cuToti] = await Promise.all([
     foaiaDePrezenta(grupaId, data),
     absentiiNeanuntati(grupaId, data),
+    eSearaDeGrupe(data),
+    intalnirileCuTotiDin(data),
   ]);
   const deAnuntat = absenti.filter((a) => !a.anuntat).length;
-  const inViitor = data > dataAzi();
+  const inViitor = data > azi;
 
   return (
     <div className="flex flex-col gap-4">
@@ -56,8 +62,58 @@ export default async function PaginaPrezenta({
           Ziua asta nu a venit încă. Prezența se face în ziua întâlnirii sau
           după.
         </div>
+      ) : !inCalendar && foaie.intalnireId === null ? (
+        <div className="card flex flex-col gap-3 p-5">
+          <p className="font-bold">
+            Nu e seară pe grupe mici {data === azi ? "azi" : "în ziua asta"}.
+          </p>
+          <p className="text-sm text-cenusiu">
+            Prezența se face doar la serile din calendar.
+            {serile.length > 0 ? " Alege seara pentru care o faci:" : ""}
+          </p>
+          {cuToti.map((e) => (
+            <Link
+              key={e.id}
+              href={`/calendar/${e.id}/prezenta`}
+              className="buton buton-secundar"
+            >
+              {e.titlu}, cu toți
+            </Link>
+          ))}
+          {serile.map((s, i) => (
+            <Link
+              key={s}
+              href={`/grupe/${grupaId}/prezenta?data=${s}`}
+              className={`buton ${i === 0 ? "buton-principal" : "buton-secundar"}`}
+            >
+              Prezența de {ziuaPeScurt(s, azi)}
+            </Link>
+          ))}
+          <p className="text-sm text-cenusiu">
+            {lider.rol === "admin" ? (
+              <>
+                Lipsește o seară?{" "}
+                <Link
+                  href={`/calendar?luna=${data.slice(0, 7)}&zi=${data}`}
+                  className="link-text"
+                >
+                  Trece-o în calendar
+                </Link>{" "}
+                ca „pe grupe mici”.
+              </>
+            ) : (
+              "Dacă lipsește o seară, spune-i coordonatorului s-o treacă în calendar."
+            )}
+          </p>
+        </div>
       ) : (
         <>
+          {!inCalendar && (
+            <p className="rounded-xl bg-turcoaz-pal px-3 py-2 text-sm">
+              Ziua asta nu e în calendar ca seară pe grupe mici. Dacă ai greșit
+              ziua, șterge prezența de mai jos și fă-o la seara potrivită.
+            </p>
+          )}
           {/* `key`: altă zi e altă foaie, nu aceeași cu bifele rămase pe ea. */}
           <FoaiePrezenta
             key={data}

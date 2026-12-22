@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomBytes, randomInt } from "node:crypto";
 
-import { and, asc, count, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { db } from "@/lib/db";
@@ -659,6 +659,18 @@ export async function leagaPersoana(
       .where(eq(persoaneRaspuns.id, p.id));
     return "legat";
   });
+}
+
+/**
+ * La ușă s-a văzut că numele scris e al cuiva care are fișă. Merge și la
+ * însoțitori, și când omul s-a înscris separat, cu numele lui: spre deosebire de
+ * `leagaPersoana`, aici nu se schimbă felul rândului și nici cheia lui.
+ */
+export async function legaturaDeLaUsa(persoanaId: number, membruId: number) {
+  await db
+    .update(persoaneRaspuns)
+    .set({ membruId, lamurit: true, seamanaCuId: null })
+    .where(and(eq(persoaneRaspuns.id, persoanaId), isNull(persoaneRaspuns.membruId)));
 }
 
 export type RezultatMusafir =

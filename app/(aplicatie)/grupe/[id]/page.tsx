@@ -24,6 +24,7 @@ import {
   pulsistiFaraGrupa,
 } from "@/lib/interogari/grupe";
 import { programariGrupei, slujiriDeCompletat } from "@/lib/interogari/slujiri";
+import { serileDeGrupe } from "@/lib/interogari/seri-grupe";
 import { alerteAbsenteGrupa } from "@/lib/interogari/statistici";
 import { avansulPulsistilor, portiuneaZilei } from "@/lib/interogari/citire";
 import { CULORI_STARE, ETICHETE_STARE } from "@/lib/citire";
@@ -33,9 +34,9 @@ import {
   dataLunga,
   dataScurta,
   varsta,
+  ziuaPeScurt,
 } from "@/lib/util/date";
 import { etichetaClasaScurta } from "@/lib/util/etichete";
-import { CampData } from "@/componente/CampData";
 import { Icoana, initiale } from "@/componente/Icoane";
 import { TitluSectiune } from "@/componente/TitluSectiune";
 
@@ -67,6 +68,7 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
     slujiri,
     slujiriNecompletate,
     nerepartizati,
+    serile,
   ] = await Promise.all([
     membriGrupei(grupaId),
     membriGrupei(grupaId, { status: "musafir" }),
@@ -78,24 +80,28 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
     programariGrupei(grupaId, 4),
     slujiriDeCompletat(grupaId),
     pulsistiFaraGrupa(),
+    serileDeGrupe(azi, 20),
   ]);
 
   /*
     Doar serile din ultima săptămână pot fi „neterminate". Mai în urmă, cine
     s-a mutat între timp la grupa asta ar părea uitat la toate serile vechi.
   */
-  const serileRecente = intalniri
-    .map((i) => i.data)
-    .filter((d) => d >= adaugaZile(azi, -7));
+  const acumOSaptamana = adaugaZile(azi, -7);
   const [avansuri, portiuneaDeAzi, prezenta] = await Promise.all([
     avansulPulsistilor(membri),
     portiuneaZilei(azi),
-    prezentaPeZile([grupaId], serileRecente),
+    prezentaPeZile([grupaId], [...new Set([...serile, ...intalniri.map((i) => i.data)])]),
   ]);
-  const nemarcatiLa = (data: string) =>
-    prezenta.get(`${grupaId}:${data}`)?.nemarcati ?? null;
-  const nemarcatiAzi = nemarcatiLa(azi);
-  const intalnireaDeAzi = intalniri.find((i) => i.data === azi);
+  const nemarcatiLa = (data: string) => {
+    const p = prezenta.get(`${grupaId}:${data}`);
+    if (!p) return null;
+    return data >= acumOSaptamana ? p.nemarcati : 0;
+  };
+  // Seara de azi sau, dacă azi nu e, ultima dinainte.
+  const seara = serile.at(0);
+  const nemarcati = seara ? nemarcatiLa(seara) : null;
+  const intalnireaSerii = intalniri.find((i) => i.data === seara);
   const stariCitire = { la_zi: 0, putin: 0, mult: 0, necompletat: 0 };
   for (const a of avansuri.values()) stariCitire[a.stare]++;
 
@@ -139,23 +145,30 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
 
       {/* Prezența */}
       <section className="card p-4">
-        {intalnireaDeAzi && nemarcatiAzi === 0 ? (
+        {!seara ? (
+          <p className="text-sm text-cenusiu">
+            Prezența se face la serile pe grupe mici din calendar. Încă nu e
+            trecută niciuna.
+          </p>
+        ) : intalnireaSerii && nemarcati === 0 ? (
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-turcoaz text-maro">
               <Icoana nume="bifa" marime={26} grosime={2.6} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-bold">Prezența de azi e făcută</p>
+              <p className="font-bold">
+                Prezența de {ziuaPeScurt(seara, azi)} e făcută
+              </p>
               <p className="text-sm text-cenusiu">
-                {intalnireaDeAzi.prezenti} din{" "}
-                {intalnireaDeAzi.prezenti +
-                  intalnireaDeAzi.motivati +
-                  intalnireaDeAzi.absenti}{" "}
+                {intalnireaSerii.prezenti} din{" "}
+                {intalnireaSerii.prezenti +
+                  intalnireaSerii.motivati +
+                  intalnireaSerii.absenti}{" "}
                 prezenți
               </p>
             </div>
             <Link
-              href={`/grupe/${grupaId}/prezenta?data=${azi}`}
+              href={`/grupe/${grupaId}/prezenta?data=${seara}`}
               className="buton buton-secundar buton-mic shrink-0"
             >
               Modifică
@@ -164,39 +177,43 @@ export default async function PaginaGrupa({ params }: PageProps<"/grupe/[id]">) 
         ) : (
           <>
             <Link
-              href={`/grupe/${grupaId}/prezenta?data=${azi}`}
+              href={`/grupe/${grupaId}/prezenta?data=${seara}`}
               className="buton buton-principal min-h-14 w-full text-base"
             >
               <Icoana nume="bifa" marime={20} grosime={2.2} />
-              {nemarcatiAzi === null
-                ? "Fă prezența de azi"
-                : `Termină prezența: ${nemarcatiAzi} ${nemarcatiAzi === 1 ? "rămas" : "rămași"}`}
+              {nemarcati === null
+                ? `Fă prezența de ${ziuaPeScurt(seara, azi)}`
+                : `Termină prezența: ${nemarcati} ${nemarcati === 1 ? "rămas" : "rămași"}`}
             </Link>
             <p className="mt-2 text-center text-xs font-medium text-cenusiu first-letter:uppercase">
-              {dataLunga(azi)}
+              {dataLunga(seara)}
             </p>
           </>
         )}
 
-        <form
-          action={`/grupe/${grupaId}/prezenta`}
-          className="mt-4 flex items-end gap-2 border-t border-linie pt-4"
-        >
-          <div className="flex-1">
-            <label className="eticheta" htmlFor="data">
-              Sau altă dată
-            </label>
-            <CampData
-              id="data"
-              name="data"
-              defaultValue={azi}
-              className="camp"
-            />
-          </div>
-          <button type="submit" className="buton buton-secundar">
-            Deschide
-          </button>
-        </form>
+        {serile.length > 1 && (
+          <form
+            action={`/grupe/${grupaId}/prezenta`}
+            className="mt-4 flex flex-col gap-2 border-t border-linie pt-4"
+          >
+            <div>
+              <label className="eticheta" htmlFor="data">
+                Sau altă seară
+              </label>
+              <select id="data" name="data" className="camp">
+                {serile.slice(1).map((s) => (
+                  <option key={s} value={s}>
+                    {ziuaPeScurt(s, azi)}
+                    {nemarcatiLa(s) === null ? " · nefăcută" : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className="buton buton-secundar">
+              Deschide
+            </button>
+          </form>
+        )}
       </section>
 
       {/* Cititul Bibliei */}

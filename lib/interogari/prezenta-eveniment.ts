@@ -1,12 +1,14 @@
 import "server-only";
 
-import { and, count, desc, eq, gte, inArray, lte, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, or } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
   evenimente,
+  formulare,
   grupe,
   membri,
+  persoaneRaspuns,
   prezenteEveniment,
   type Eveniment,
 } from "@/lib/db/schema";
@@ -56,17 +58,61 @@ export type PersoanaLaIntalnire = {
   grupaId: number | null;
   grupaNume: string | null;
   musafir: boolean;
+  /** S-a înscris prin formularul întâlnirii. */
+  inscris: boolean;
+};
+
+/** Cine s-a înscris, dar n-are fișă: prietenul adus, cel venit prima dată. */
+export type InscrisFaraFisa = {
+  /** Rândul lui din răspuns, nu o fișă. */
+  id: number;
+  nume: string;
+  /** Cu cine vine, dacă l-a trecut altcineva în răspunsul lui. */
+  cu: string | null;
+};
+
+export type Inscrieri = {
+  faraFisa: InscrisFaraFisa[];
+  /** Părinții înscriși. Se numără, dar nu se bifează. */
+  adulti: number;
 };
 
 export type FoaieIntalnire = {
   persoane: PersoanaLaIntalnire[];
   /** Cine e bifat deja. */
   venit: number[];
+  /** Null când prezența se face pe toată lista. */
+  inscrieri: Inscrieri | null;
 };
+
+/** Cine s-a înscris la o întâlnire, din formularele care țin loc de listă. */
+async function inscrisiiLa(evenimentId: number) {
+  return db
+    .select({
+      id: persoaneRaspuns.id,
+      raspunsId: persoaneRaspuns.raspunsId,
+      fel: persoaneRaspuns.fel,
+      membruId: persoaneRaspuns.membruId,
+      nume: persoaneRaspuns.nume,
+      adult: persoaneRaspuns.adult,
+    })
+    .from(persoaneRaspuns)
+    .innerJoin(formulare, eq(formulare.id, persoaneRaspuns.formularId))
+    .where(
+      and(
+        eq(formulare.evenimentId, evenimentId),
+        eq(formulare.prezentaDupaInscrieri, true),
+      ),
+    )
+    .orderBy(asc(persoaneRaspuns.id));
+}
 
 /**
  * Lista de la ușă: toți pulsiștii activi, oricare le-ar fi grupa, plus cei
  * fără grupă și musafirii.
+ *
+ * Vin toți și când e un formular de înscriere, doar că atunci foaia îi arată
+ * pe cei înscriși: cine apare neînscris tot trebuie să poată fi găsit după nume.
  *
  * Intră și cei care între timp au devenit inactivi, dacă au fost bifați la
  * întâlnirea asta: au fost acolo, iar a-i scoate de pe listă ar face bifa lor
@@ -75,11 +121,18 @@ export type FoaieIntalnire = {
 export async function foaiaIntalnirii(
   evenimentId: number,
 ): Promise<FoaieIntalnire> {
-  const venit = await cineAVenit(evenimentId);
+  const [venit, inscrisi] = await Promise.all([
+    cineAVenit(evenimentId),
+    inscrisiiLa(evenimentId),
+  ]);
+  const cuFisa = new Set(
+    inscrisi.flatMap((i) => (i.membruId !== null ? [i.membruId] : [])),
+  );
+  const oricum = [...new Set([...venit, ...cuFisa])];
 
   const conditie =
-    venit.length > 0
-      ? or(eq(membri.activ, true), inArray(membri.id, venit))
+    oricum.length > 0
+      ? or(eq(membri.activ, true), inArray(membri.id, oricum))
       : eq(membri.activ, true);
 
   const randuri = await db
@@ -95,10 +148,56 @@ export async function foaiaIntalnirii(
     .where(conditie);
 
   const persoane = randuri
-    .map(({ status, ...p }) => ({ ...p, musafir: status === "musafir" }))
+    .map(({ status, ...p }) => ({
+      ...p,
+      musafir: status === "musafir",
+      inscris: cuFisa.has(p.id),
+    }))
     .sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
 
-  return { persoane, venit };
+  // Un formular la care nu s-a înscris nimeni nu ține loc de listă.
+  if (inscrisi.length === 0) return { persoane, venit, inscrieri: null };
+
+  const faraFisa = inscrisi
+    .filter((i) => i.membruId === null && !i.adult)
+    .map((i) => ({
+      id: i.id,
+      nume: i.nume,
+      cu:
+        i.fel === "insotitor"
+          ? (inscrisi.find((x) => x.raspunsId === i.raspunsId && x.fel !== "insotitor")
+              ?.nume ?? null)
+          : null,
+    }))
+    .sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
+  const adulti = inscrisi.filter((i) => i.membruId === null && i.adult).length;
+  return { persoane, venit, inscrieri: { faraFisa, adulti } };
+}
+
+/** Bifează deodată pe toți cei înscriși care au fișă. */
+export async function bifeazaInscrisii(
+  evenimentId: number,
+  liderId: number,
+): Promise<number[]> {
+  const ids = [
+    ...new Set(
+      (await inscrisiiLa(evenimentId)).flatMap((i) =>
+        i.membruId !== null ? [i.membruId] : [],
+      ),
+    ),
+  ];
+  if (ids.length > 0) {
+    await db
+      .insert(prezenteEveniment)
+      .values(ids.map((membruId) => ({ evenimentId, membruId, marcatDeId: liderId })))
+      .onConflictDoNothing();
+  }
+  return cineAVenit(evenimentId);
+}
+
+/** Un înscris al întâlnirii, după rândul lui din răspuns. */
+export async function inscrisul(evenimentId: number, persoanaId: number) {
+  return (await inscrisiiLa(evenimentId)).find((i) => i.id === persoanaId) ?? null;
 }
 
 /** Id-urile celor bifați la o întâlnire. */

@@ -377,6 +377,14 @@ export function EditorFormular({
               ))}
             </select>
           </label>
+          {areOameni && f.evenimentId !== null && (
+            <Bifa
+              text="Prezența se face după înscrieri"
+              explicatie="Pe foaia de prezență a întâlnirii apar cei înscriși aici, nu tot Pulsul. Nu bifa la un formular de feedback."
+              bifat={f.prezentaDupaInscrieri}
+              onSchimba={(prezentaDupaInscrieri) => pune({ prezentaDupaInscrieri })}
+            />
+          )}
         </section>
 
         <section className="card flex flex-col gap-3 p-4">

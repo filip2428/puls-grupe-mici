@@ -796,6 +796,14 @@ export const formulare = sqliteTable(
     evenimentId: integer("eveniment_id").references(() => evenimente.id, {
       onDelete: "set null",
     }),
+    /**
+     * Prezența la întâlnirea lui se face pe cei înscriși aici, nu pe toată
+     * lista. Nu la orice formular al unei întâlniri: la feedback răspund abia
+     * după, și doar o parte.
+     */
+    prezentaDupaInscrieri: integer("prezenta_dupa_inscrieri", { mode: "boolean" })
+      .notNull()
+      .default(false),
     creatDeId: integer("creat_de_id").references(() => lideri.id, {
       onDelete: "set null",
     }),

@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { intalniri, membri, type StarePrezenta } from "@/lib/db/schema";
 import { verificaAccesGrupa } from "@/lib/interogari/acces";
 import { salveazaSchimbarile } from "@/lib/interogari/prezenta";
+import { sePoateFacePrezenta } from "@/lib/interogari/seri-grupe";
 import {
   pierderiIntalnire,
   stergeIntalnireDefinitiv,
@@ -140,6 +141,9 @@ export async function salveazaBifele(
   }
   if (rezultat.data.data > dataAzi()) {
     return { eroare: "Nu poți face prezența pentru o zi din viitor." };
+  }
+  if (!(await sePoateFacePrezenta(grupaId, rezultat.data.data))) {
+    return { eroare: "Ziua asta nu e în calendar ca seară pe grupe mici." };
   }
 
   const salvat = await salveazaSchimbarile({

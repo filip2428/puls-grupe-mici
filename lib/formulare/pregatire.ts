@@ -17,6 +17,8 @@ export type FormularDeEditat = {
   butonText: string;
   butonLink: string;
   evenimentId: number | null;
+  /** Prezența la întâlnire se face pe cei înscriși aici. */
+  prezentaDupaInscrieri: boolean;
 };
 
 /**

@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import {
+  aVenitInscrisFaraFisa,
   adaugaMusafirLaIntalnire,
   bifeaza,
+  bifeazaTotiInscrisii,
   inchidePrezenta,
   type RezultatBifa,
   type RezultatMusafir,
@@ -15,7 +17,11 @@ import { AtentionareIesire } from "@/componente/AtentionareIesire";
 import { Icoana } from "@/componente/Icoane";
 import { usePazaIesire } from "@/componente/pazaIesire";
 import { PrezentaFacuta } from "@/componente/PrezentaFacuta";
-import type { PersoanaLaIntalnire } from "@/lib/interogari/prezenta-eveniment";
+import type {
+  InscrisFaraFisa,
+  Inscrieri,
+  PersoanaLaIntalnire,
+} from "@/lib/interogari/prezenta-eveniment";
 import { normalizeaza } from "@/lib/util/text";
 
 type Filtru = "toti" | "venit" | "lipsa";
@@ -38,12 +44,17 @@ type Sectiune = {
  *  - fiecare bifă pleacă pe loc la server, fără buton de salvare, iar ce se
  *    întoarce e lista la zi, cu bifele celorlalți lideri cu tot.
  *
+ * Când întâlnirea are formular de înscriere, foaia pornește de la cei înscriși,
+ * nu de la tot Pulsul. Căutarea găsește însă pe oricine: la ușă apar mereu și
+ * unii care nu s-au înscris.
+ *
  * Până răspunde serverul, bifa se vede deja pusă (în `asteptare`). Dacă nu se
  * poate salva, dispare și apare motivul jos.
  */
 export function FoaieIntalnire({
   evenimentId,
   persoane,
+  inscrieri,
   venitInitial,
   grupeleMele,
   detaliu: detaliuIntalnire,
@@ -52,6 +63,8 @@ export function FoaieIntalnire({
   /** Ce întâlnire și din ce zi, pentru confirmarea de la sfârșit. */
   detaliu: string;
   persoane: PersoanaLaIntalnire[];
+  /** Null = întâlnirea n-are formular de înscriere, deci apar toți. */
+  inscrieri: Inscrieri | null;
   venitInitial: number[];
   /** Grupele liderului, puse primele pe listă. Gol la admin. */
   grupeleMele: number[];
@@ -87,13 +100,24 @@ export function FoaieIntalnire({
   */
   const [vreaGata, setVreaGata] = useState(false);
 
+  /** Înscrisul fără fișă atins acum, sau „toti" cât se bifează toți deodată. */
+  const [inLucru, setInLucru] = useState<number | "toti" | null>(null);
+  /** Înscrișii fără fișă care au primit una de când e deschisă foaia. */
+  const [rezolvati, setRezolvati] = useState(() => new Set<number>());
+  const [dublura, setDublura] = useState<{
+    om: InscrisFaraFisa;
+    fisa: PersoanaLaIntalnire;
+  } | null>(null);
+  const [totPulsul, setTotPulsul] = useState(false);
+  const [intreabaToti, setIntreabaToti] = useState(false);
+
   /*
     Aici nu există „neterminată": cine nu e bifat n-a venit, iar la ușă bifează
     mai mulți lideri. La ieșire se întreabă doar dacă o bifă n-a ajuns la server.
   */
   const paza = usePazaIesire({
     atentioneaza: eroare !== null || (faraSemnal && asteptare.size > 0),
-    laInchidere: eroare !== null || asteptare.size > 0,
+    laInchidere: eroare !== null || asteptare.size > 0 || inLucru !== null,
     inapoi: "/calendar",
   });
 
@@ -125,6 +149,16 @@ export function FoaieIntalnire({
     return s;
   }, [venit, asteptare]);
 
+  const faraFisa = (inscrieri?.faraFisa ?? []).filter((o) => !rezolvati.has(o.id));
+  // Cine a venit neînscris rămâne la vedere, lângă ceilalți.
+  const peFoaie =
+    inscrieri && !totPulsul
+      ? toate.filter((p) => p.inscris || bifati.has(p.id))
+      : toate;
+  const catiPeFoaie = peFoaie.length + faraFisa.length;
+  const inscrisiNebifati = inscrieri
+    ? toate.filter((p) => p.inscris && !bifati.has(p.id)).length
+    : 0;
   const veniti = toate.filter((p) => bifati.has(p.id));
   const musafiriVeniti = veniti.filter((p) => p.musafir).length;
 
@@ -180,6 +214,44 @@ export function FoaieIntalnire({
     return r;
   }
 
+  async function bifeazaToti() {
+    setInLucru("toti");
+    setEroare(null);
+    try {
+      const r = await bifeazaTotiInscrisii(evenimentId);
+      if (r.venit) setVenit(new Set(r.venit));
+      if (r.eroare) setEroare(r.eroare);
+    } catch {
+      setEroare("Bifele nu s-au salvat. Mai încearcă o dată.");
+    }
+    setIntreabaToti(false);
+    setInLucru(null);
+  }
+
+  /** Atingi un înscris fără fișă: o primește pe loc și e bifat. */
+  async function aVenitFaraFisa(
+    om: InscrisFaraFisa,
+    alegere: number | "altcineva" | null,
+  ) {
+    setInLucru(om.id);
+    setEroare(null);
+    try {
+      const r = await aVenitInscrisFaraFisa(evenimentId, om.id, alegere);
+      if (r.eroare) setEroare(r.eroare);
+      setDublura(r.dublura ? { om, fisa: r.dublura } : null);
+      if (r.musafir) {
+        const { id } = r.musafir;
+        const fisa = r.musafir;
+        setAdaugati((l) => [...l.filter((p) => p.id !== id), fisa]);
+        setRezolvati((s) => new Set(s).add(om.id));
+        if (r.venit) setVenit(new Set(r.venit));
+      }
+    } catch {
+      setEroare("Bifa nu s-a salvat. Mai încearcă o dată.");
+    }
+    setInLucru(null);
+  }
+
   const potrivire = (p: PersoanaLaIntalnire) =>
     filtru === "toti" ||
     (filtru === "venit" ? bifati.has(p.id) : !bifati.has(p.id));
@@ -190,16 +262,58 @@ export function FoaieIntalnire({
         .filter((p) => normalizeaza(p.nume).includes(cautat))
         .sort((a, b) => a.nume.localeCompare(b.nume, "ro"))
     : [];
+  const gasitiFaraFisa = cautat
+    ? faraFisa.filter((o) => normalizeaza(o.nume).includes(cautat))
+    : [];
 
-  const sectiuni = useMemo(
-    () => imparteInSectiuni(toate, grupeleMele),
-    [toate, grupeleMele],
-  );
+  const sectiuni = imparteInSectiuni(peFoaie, grupeleMele);
 
   const detaliu = (p: PersoanaLaIntalnire, cuGrupa: boolean) =>
-    [cuGrupa ? (p.grupaNume ?? "fără grupă") : "", p.musafir ? "musafir" : ""]
+    [
+      cuGrupa ? (p.grupaNume ?? "fără grupă") : "",
+      p.musafir ? "musafir" : "",
+      inscrieri && !p.inscris ? "neînscris" : "",
+    ]
       .filter(Boolean)
       .join(" · ");
+
+  const randFaraFisa = (o: InscrisFaraFisa) => (
+    <Fragment key={`inscris-${o.id}`}>
+      <RandVenit
+        nume={o.nume}
+        detaliu={o.cu ? `vine cu ${o.cu}` : "vine prima dată"}
+        venit={false}
+        punctat
+        seSalveaza={inLucru === o.id}
+        blocat={inLucru !== null}
+        onComuta={() => aVenitFaraFisa(o, null)}
+      />
+      {dublura?.om.id === o.id && (
+        <li className="flex flex-col gap-2 rounded-xl bg-turcoaz-pal p-3 text-sm">
+          <p>
+            Există deja <strong>{dublura.fisa.nume}</strong> (
+            {detaliuFisa(dublura.fisa)}). E aceeași persoană?
+          </p>
+          <button
+            type="button"
+            className="buton buton-secundar"
+            disabled={inLucru !== null}
+            onClick={() => aVenitFaraFisa(o, dublura.fisa.id)}
+          >
+            Da, bifează fișa asta
+          </button>
+          <button
+            type="button"
+            className="buton buton-secundar"
+            disabled={inLucru !== null}
+            onClick={() => aVenitFaraFisa(o, "altcineva")}
+          >
+            Nu, e altcineva
+          </button>
+        </li>
+      )}
+    </Fragment>
+  );
 
   const rand = (p: PersoanaLaIntalnire, cuGrupa: boolean) => (
     <RandVenit
@@ -214,17 +328,64 @@ export function FoaieIntalnire({
   );
 
   const FILTRE: { valoare: Filtru; text: string }[] = [
-    { valoare: "toti", text: `Toți (${toate.length})` },
+    { valoare: "toti", text: `${inscrieri && !totPulsul ? "Pe listă" : "Toți"} (${catiPeFoaie})` },
     { valoare: "venit", text: `Au venit (${veniti.length})` },
-    { valoare: "lipsa", text: `Lipsesc (${toate.length - veniti.length})` },
+    { valoare: "lipsa", text: `Lipsesc (${catiPeFoaie - veniti.length})` },
   ];
 
   return (
     <div className="flex flex-col gap-4 pb-32">
       <p className="rounded-xl bg-turcoaz-pal px-3 py-2 text-xs text-maro">
-        Atinge numele celor care au venit. Fiecare bifă se salvează pe loc, iar
-        ce bifează alți lideri în același timp se adună cu ale tale.
+        {inscrieri
+          ? "Aici sunt cei înscriși prin formular. Cine a venit neînscris se găsește după nume, în căutare."
+          : "Atinge numele celor care au venit."}{" "}
+        Fiecare bifă se salvează pe loc, iar ce bifează alți lideri în același
+        timp se adună cu ale tale.
+        {inscrieri && inscrieri.adulti > 0 && (
+          <>
+            {" "}
+            S-au mai înscris{" "}
+            {inscrieri.adulti === 1 ? "un adult" : `${inscrieri.adulti} adulți`}, care
+            nu se bifează.
+          </>
+        )}
       </p>
+
+      {inscrisiNebifati > 1 &&
+        (intreabaToti ? (
+          <div className="card flex flex-col gap-3 p-4 text-sm">
+            <p>
+              Bifez {inscrisiNebifati} înscriși. Apoi atinge-i pe cei care n-au venit,
+              ca să le scoți bifa.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="buton buton-secundar flex-1"
+                disabled={inLucru !== null}
+                onClick={bifeazaToti}
+              >
+                {inLucru === "toti" ? "Bifez..." : "Bifează-i"}
+              </button>
+              <button
+                type="button"
+                className="buton buton-secundar"
+                disabled={inLucru !== null}
+                onClick={() => setIntreabaToti(false)}
+              >
+                Renunț
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="buton buton-secundar w-full"
+            onClick={() => setIntreabaToti(true)}
+          >
+            Au venit toți înscrișii
+          </button>
+        ))}
 
       {/* Căutarea rămâne sus cât derulezi - la ușă cauți, nu derulezi. */}
       {/* 57px = antetul aplicației (h-14) plus linia lui de jos. */}
@@ -262,8 +423,9 @@ export function FoaieIntalnire({
         <section className="flex flex-col gap-2">
           <ul className="flex flex-col gap-2">
             {gasiti.filter(potrivire).map((p) => rand(p, true))}
+            {filtru !== "venit" && gasitiFaraFisa.map(randFaraFisa)}
           </ul>
-          {gasiti.length === 0 && !formular && (
+          {gasiti.length + gasitiFaraFisa.length === 0 && !formular && (
             <div className="card flex flex-col gap-3 p-4 text-sm text-cenusiu">
               <p>Nu e nimeni cu numele ăsta pe listă.</p>
               <button
@@ -275,7 +437,9 @@ export function FoaieIntalnire({
               </button>
             </div>
           )}
-          {gasiti.length > 0 && gasiti.filter(potrivire).length === 0 && (
+          {gasiti.length > 0 &&
+            gasiti.filter(potrivire).length === 0 &&
+            (gasitiFaraFisa.length === 0 || filtru === "venit") && (
             <p className="text-sm text-cenusiu">
               {filtru === "venit"
                 ? "Cei găsiți nu sunt bifați încă."
@@ -309,6 +473,26 @@ export function FoaieIntalnire({
             </section>
           );
         })
+      )}
+
+      {!cautat && filtru !== "venit" && faraFisa.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="titlu-sectiune pt-1">Înscriși, fără fișă</h2>
+          <p className="text-sm text-cenusiu">
+            Atinge-i dacă au venit: primesc pe loc o fișă de musafir.
+          </p>
+          <ul className="flex flex-col gap-2">{faraFisa.map(randFaraFisa)}</ul>
+        </section>
+      )}
+
+      {inscrieri && !cautat && (
+        <button
+          type="button"
+          className="link self-start"
+          onClick={() => setTotPulsul((x) => !x)}
+        >
+          {totPulsul ? "Arată doar înscrișii" : "Arată tot Pulsul"}
+        </button>
       )}
 
       {!cautat && filtru === "venit" && veniti.length === 0 && (
@@ -429,6 +613,17 @@ export function FoaieIntalnire({
                   },
                 ]
               : []),
+            ...(inscrisiNebifati + faraFisa.length > 0
+              ? [
+                  {
+                    valoare: inscrisiNebifati + faraFisa.length,
+                    eticheta:
+                      inscrisiNebifati + faraFisa.length === 1
+                        ? "înscris n-a venit"
+                        : "înscriși n-au venit",
+                  },
+                ]
+              : []),
           ]}
           onModifica={() => setVreaGata(false)}
           iesire={
@@ -443,6 +638,9 @@ export function FoaieIntalnire({
     </div>
   );
 }
+
+const detaliuFisa = (p: PersoanaLaIntalnire) =>
+  [p.grupaNume ?? "fără grupă", p.musafir ? "musafir" : ""].filter(Boolean).join(", ");
 
 /**
  * Grupele liderului întâi, apoi celelalte după nume, iar la sfârșit cei
@@ -489,6 +687,7 @@ function RandVenit({
   venit,
   punctat,
   seSalveaza,
+  blocat = false,
   onComuta,
 }: {
   nume: string;
@@ -496,6 +695,7 @@ function RandVenit({
   venit: boolean;
   punctat: boolean;
   seSalveaza: boolean;
+  blocat?: boolean;
   onComuta: () => void;
 }) {
   return (
@@ -503,6 +703,7 @@ function RandVenit({
       <button
         type="button"
         onClick={onComuta}
+        disabled={blocat}
         aria-pressed={venit}
         className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-colors ${
           venit
@@ -615,10 +816,7 @@ function FormularMusafir({
         <div className="flex flex-col gap-2 rounded-xl bg-turcoaz-pal p-3 text-sm">
           <p>
             Pe listă e deja <strong>{dublura.nume}</strong> (
-            {[dublura.grupaNume ?? "fără grupă", dublura.musafir ? "musafir" : ""]
-              .filter(Boolean)
-              .join(", ")}
-            ).
+            {detaliuFisa(dublura)}).
           </p>
           <button
             type="button"

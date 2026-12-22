@@ -20,6 +20,9 @@ Coordonatorii văd toată lucrarea într-un singur loc.
   Fiecare atingere se salvează singură; „Gata" apare când nu mai e nimeni
   nemarcat și confirmă pe tot ecranul că prezența e făcută. Dacă iese cu
   prezența pe jumătate, aplicația îl întreabă întâi;
+- face prezența **doar la serile pe grupe mici din calendar**. Dacă uită vineri și
+  deschide aplicația sâmbătă, butonul îl duce tot la foaia de vineri. O ieșire a
+  unei singure grupe se trece întâi în calendar, de coordonator;
 - adaugă pe loc un **musafir** care a venit prima dată, fără să piardă ce a bifat;
 - scrie subiectul întâlnirii și o notă despre cum a fost;
 - vede cine a lipsit de mai multe ori la rând („de căutat") și îl poate suna direct;
@@ -378,6 +381,14 @@ Prietenul adus de un pulsist se trece la însoțitori, iar din răspuns îi poț
 **La o întâlnire din calendar** poți pune oricâte formulare (înscrierea, apoi
 feedbackul), noi sau făcute deja. Coordonatorul ajunge din calendar la răspunsuri,
 liderii la linkul celor deschise.
+
+**Prezența după înscrieri.** Când formularul are bifa *Prezența se face după
+înscrieri* (e pusă la cele de înscriere, nu și la feedback), foaia de prezență a
+întâlnirii pornește de la cei înscriși, nu de la tot Pulsul. *Au venit toți
+înscrișii* îi bifează deodată, apoi scoți bifa celor care lipsesc. Nu se face
+singură: înscris nu înseamnă venit, iar statisticile ar minți. Cine s-a înscris
+fără să aibă fișă primește una de musafir când îl atingi, iar cine vine neînscris
+se găsește în căutare. Părinții doar se numără.
 
 **O singură dată de persoană.** Cine a trimis deja răspunsul află când l-a trimis
 și nu mai poate trimite altul; oprirea e în baza de date, nu doar pe ecran. E pe

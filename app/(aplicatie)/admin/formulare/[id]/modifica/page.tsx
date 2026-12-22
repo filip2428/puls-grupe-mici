@@ -65,6 +65,7 @@ export default async function PaginaEditorFormular({
           butonText: f.butonText ?? "",
           butonLink: f.butonLink ?? "",
           evenimentId: f.evenimentId,
+          prezentaDupaInscrieri: f.prezentaDupaInscrieri,
         }}
         grupe={grupe}
         intalniri={intalniri}

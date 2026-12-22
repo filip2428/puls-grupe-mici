@@ -29,6 +29,10 @@ export default async function PaginaPrezentaIntalnire({
     grupeAccesibile(lider),
   ]);
 
+  const inscrisi =
+    foaie.persoane.filter((p) => p.inscris).length +
+    (foaie.inscrieri?.faraFisa.length ?? 0);
+
   const azi = dataAzi();
   const inapoi = `/calendar?luna=${e.data.slice(0, 7)}&zi=${e.data}`;
   const detalii = [e.ora ? `ora ${e.ora}` : "", e.locatie ?? ""]
@@ -57,7 +61,10 @@ export default async function PaginaPrezentaIntalnire({
 
       {e.data > azi ? (
         <div className="card p-5 text-sm text-cenusiu">
-          Întâlnirea n-a avut loc încă. Prezența se face în ziua ei sau după.
+          Întâlnirea n-a avut loc încă. Prezența se face în ziua ei sau după
+          {inscrisi > 0
+            ? `, pe lista celor înscriși: ${inscrisi} până acum.`
+            : "."}
         </div>
       ) : !arePrezentaPeIntalnire(e, foaie.venit.length) && e.doarLideri ? (
         <div className="card p-5 text-sm text-cenusiu">
@@ -86,6 +93,7 @@ export default async function PaginaPrezentaIntalnire({
           evenimentId={evenimentId}
           detaliu={`${e.titlu}, ${dataLunga(e.data)}`}
           persoane={foaie.persoane}
+          inscrieri={foaie.inscrieri}
           venitInitial={foaie.venit}
           grupeleMele={grupeleMele}
         />

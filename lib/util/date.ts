@@ -106,6 +106,13 @@ export function dataScurta(data: string): string {
   return `${zi} ${LUNI[luna - 1].slice(0, 3)}.`;
 }
 
+/** „azi" sau „vineri, 18 dec.", ca în „Fă prezența de ...". */
+export function ziuaPeScurt(data: string, azi: string): string {
+  return data === azi
+    ? "azi"
+    : `${ZILE_SAPTAMANA[ziSaptamanii(data)]}, ${dataScurta(data)}`;
+}
+
 /**
  * "2024-05-12" -> "12 mai 2024"
  *
