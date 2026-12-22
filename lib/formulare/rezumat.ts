@@ -1,4 +1,4 @@
-import type { Intrebare } from "@/lib/formulare/tipuri";
+import { FARA_GRUP_MIC, esteIntrebare, type Intrebare } from "@/lib/formulare/tipuri";
 import { valoareCaText } from "@/lib/formulare/verificare";
 import type { RaspunsComplet } from "@/lib/interogari/formulare";
 
@@ -23,7 +23,7 @@ export function rezumatulIntrebarilor(
   raspunsuri: RaspunsComplet[],
 ): RezumatIntrebare[] {
   return intrebari.flatMap((i): RezumatIntrebare[] => {
-    if (i.tip === "sectiune" || i.tip === "cine" || i.tip === "insotitori") return [];
+    if (!esteIntrebare(i.tip) || i.tip === "cine" || i.tip === "insotitori") return [];
     const valori = raspunsuri
       .map((r) => r.valori[i.id])
       .filter((v) => v !== undefined && v !== null && v !== "");
@@ -38,6 +38,16 @@ export function rezumatulIntrebarilor(
       case "una":
       case "lista":
         return [{ ...baza, impartire: numara(i.variante, valori.map(String)) }];
+      case "grupa": {
+        // Grupele nu stau în întrebare: le luăm din răspunsuri, în ordine.
+        const alese = valori.map(String);
+        const posibile = [...new Set(alese)].sort(
+          (a, b) =>
+            Number(a === FARA_GRUP_MIC) - Number(b === FARA_GRUP_MIC) ||
+            a.localeCompare(b, "ro"),
+        );
+        return [{ ...baza, impartire: numara(posibile, alese) }];
+      }
       case "mai_multe":
         return [
           {

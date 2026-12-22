@@ -4,9 +4,11 @@ import { NextResponse } from "next/server";
 import { ceruteLider } from "@/lib/auth/sesiune";
 import { scrieAudit } from "@/lib/audit";
 import { TON, adaugaFoaie, adaugaFoaieDespre } from "@/lib/excel";
+import { adaugaFoilePuls } from "@/lib/excel-puls";
 import { grupeAccesibile } from "@/lib/interogari/acces";
 import { statisticiPerioada } from "@/lib/interogari/perioada";
 import { statisticiCuToti } from "@/lib/interogari/prezenta-eveniment";
+import { statisticiPuls } from "@/lib/interogari/puls";
 import {
   anulBisericesc,
   dataAzi,
@@ -19,8 +21,8 @@ import {
 /**
  * Statisticile pe o perioadă, în Excel.
  *
- * Aceleași cifre ca pe pagina /statistici, doar că fiecare tabel de acolo e
- * aici o foaie - ca să poți face grafice, să le lipești în raportul de sfârșit
+ * Aceleași cifre ca pe pagina /statistici, în aceeași ordine: întâi Puls ca
+ * întreg, pe seri, apoi restul. Fiecare tabel de acolo e aici o foaie - ca să poți face grafice, să le lipești în raportul de sfârșit
  * de an sau doar să le tipărești.
  */
 export async function GET(cerere: Request) {
@@ -44,7 +46,8 @@ export async function GET(cerere: Request) {
       ? undefined
       : grupele.map((g) => g.id);
 
-  const [s, cuToti] = await Promise.all([
+  const [puls, s, cuToti] = await Promise.all([
+    statisticiPuls({ deLa, panaLa, grupaIds }),
     statisticiPerioada({ deLa, panaLa, grupaIds }),
     statisticiCuToti({ deLa, panaLa, grupaIds }),
   ]);
@@ -53,37 +56,50 @@ export async function GET(cerere: Request) {
   registru.creator = "Puls · Grupe mici";
   registru.created = new Date();
 
+  adaugaFoilePuls(registru, puls);
+
   adaugaFoaie(registru, {
     nume: "Rezumat",
     inghetate: 1,
     coloane: [
-      { antet: "Ce", cheie: "ce", latime: 34 },
+      { antet: "Ce", cheie: "ce", latime: 44 },
       { antet: "Cât", cheie: "cat", latime: 14 },
     ],
     randuri: [
-      { ce: "Întâlniri ținute", cat: s.rezumat.intalniri },
-      { ce: "Grupe care s-au întâlnit", cat: s.rezumat.grupe },
-      { ce: "Membri care au fost pe foaie", cat: s.rezumat.membri },
-      { ce: "Musafiri care au trecut pragul", cat: s.rezumat.musafiri },
-      { ce: "Prezenți în medie la o seară", cat: s.rezumat.prezentiInMedie ?? "-" },
-      { ce: "Prezență medie (%)", cat: s.rezumat.procent ?? "-" },
-      { ce: "Bife „prezent”", cat: s.rezumat.prezente },
-      { ce: "Bife „a anunțat”", cat: s.rezumat.anuntate },
-      { ce: "Bife „absent”", cat: s.rezumat.absente },
+      { ce: "Seri Puls", cat: puls.rezumat.seri },
+      {
+        ce: "Pulsiști pe seară, în medie",
+        cat: puls.rezumat.pulsistiPeSeara ?? "-",
+      },
+      {
+        ce: "Musafiri pe seară, în medie",
+        cat: puls.rezumat.musafiriPeSeara ?? "-",
+      },
+      { ce: "Prezență medie (%)", cat: puls.rezumat.procent ?? "-" },
+      {
+        ce: "Cea mai plină seară (cu musafiri)",
+        cat: puls.rezumat.ceaMaiPlina?.total ?? "-",
+      },
+      { ce: "Pulsiști care au fost măcar o dată", cat: puls.rezumat.pulsisti },
+      { ce: "Musafiri care au fost măcar o dată", cat: puls.rezumat.musafiri },
       { ce: "Pulsiști noi adăugați", cat: s.rezumat.pulsistiNoi },
       { ce: "Primiți în grupă", cat: s.rezumat.primitiInGrupa },
       { ce: "Botezuri", cat: s.rezumat.botezuri },
       { ce: "Slujiri programate", cat: s.rezumat.slujiri },
       { ce: "Pulsiști care au slujit", cat: s.rezumat.auSlujit },
+      { ce: "Foi de prezență, câte una pe grupă și seară", cat: s.rezumat.intalniri },
+      { ce: "Bife „prezent” pe foi", cat: s.rezumat.prezente },
+      { ce: "Bife „a anunțat” pe foi", cat: s.rezumat.anuntate },
+      { ce: "Bife „absent” pe foi", cat: s.rezumat.absente },
     ],
   });
 
   adaugaFoaie(registru, {
-    nume: "Pe grupe",
+    nume: "Grupe mici",
     inghetate: 1,
     coloane: [
       { antet: "Grupa", cheie: "nume", latime: 24 },
-      { antet: "Întâlniri", cheie: "intalniri", latime: 11 },
+      { antet: "Foi de prezență", cheie: "intalniri", latime: 11 },
       { antet: "Membri", cheie: "membri", latime: 10 },
       { antet: "Musafiri", cheie: "musafiri", latime: 10 },
       { antet: "Prezenți în medie", cheie: "prezentiInMedie", latime: 17 },
@@ -153,12 +169,12 @@ export async function GET(cerere: Request) {
   });
 
   adaugaFoaie(registru, {
-    nume: "Pe luni",
+    nume: "Grupe mici · luni",
     inghetate: 1,
     coloane: [
       { antet: "Luna", cheie: "nume", latime: 20 },
-      { antet: "Întâlniri", cheie: "intalniri", latime: 11 },
-      { antet: "Prezenți în medie", cheie: "prezentiInMedie", latime: 17 },
+      { antet: "Foi de prezență", cheie: "intalniri", latime: 11 },
+      { antet: "Media pe o foaie", cheie: "prezentiInMedie", latime: 17 },
       {
         antet: "% prezență",
         cheie: "procent",
@@ -280,10 +296,20 @@ export async function GET(cerere: Request) {
             ? "toate"
             : grupele.map((g) => g.nume).join(", "),
       },
-      { eticheta: "Întâlniri", valoare: String(s.rezumat.intalniri) },
+      { eticheta: "Seri Puls", valoare: String(puls.rezumat.seri) },
       {
         eticheta: "Întâlniri cu toți",
         valoare: String(cuToti.rezumat.intalniri),
+      },
+      {
+        eticheta: "Ce e o seară Puls",
+        valoare:
+          "O zi în care s-au întâlnit grupele sau toată lumea la un loc. 13 grupe în aceeași vineri înseamnă o seară, nu 13.",
+      },
+      {
+        eticheta: "Media pe seară",
+        valoare:
+          "Pulsiști prezenți, fără musafiri. Un om se numără o dată pe seară.",
       },
       {
         eticheta: "Cum se socotesc procentele",
@@ -308,7 +334,7 @@ export async function GET(cerere: Request) {
     deLa,
     panaLa,
     grupaId: grupaAleasa ?? "toate",
-    intalniri: s.rezumat.intalniri,
+    seri: puls.rezumat.seri,
   });
 
   return new NextResponse(continut as ArrayBuffer, {

@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { dinLucru, inLucru } from "@/componente/formular/legaturi";
 import { scrieAudit } from "@/lib/audit";
 import { ceruteAdmin } from "@/lib/auth/sesiune";
 import { db } from "@/lib/db";
@@ -18,16 +19,22 @@ import {
   raspunsuri,
   type Formular,
 } from "@/lib/db/schema";
-import { formularDinModel, type Model } from "@/lib/formulare/modele";
+import {
+  MODELE,
+  esteModel,
+  formularDinModel,
+  type Model,
+} from "@/lib/formulare/modele";
+import { PRIMA_PAGINA } from "@/lib/formulare/pagini";
 import {
   ceMaiLipseste,
   linkCurat,
   type FormularDeEditat,
 } from "@/lib/formulare/pregatire";
 import {
+  LA_TRIMITERE,
   LIMITE,
   TIPURI,
-  areVariante,
   esteSpecial,
   type TipIntrebare,
 } from "@/lib/formulare/tipuri";
@@ -52,45 +59,50 @@ function improspateaza() {
 }
 
 /** Face un formular nou dintr-un model și te duce direct în editor. */
-export async function creeazaFormular(model: Model, evenimentId: number | null) {
+export async function creeazaFormular(cerut: Model, evenimentId: number | null) {
   const admin = await ceruteAdmin();
-  const inceput = formularDinModel(
-    model === "eveniment" || model === "feedback" ? model : "gol",
-  );
+  const model = esteModel(cerut) ? cerut : "gol";
+  const [intalnire] = Number.isInteger(evenimentId)
+    ? await db
+        .select({
+          id: evenimente.id,
+          titlu: evenimente.titlu,
+          data: evenimente.data,
+          ora: evenimente.ora,
+          locatie: evenimente.locatie,
+        })
+        .from(evenimente)
+        .where(eq(evenimente.id, evenimentId as number))
+    : [];
+  const inceput = formularDinModel(model, intalnire ?? null);
 
-  let titlu = inceput.titlu;
   let inchideLa: string | null = null;
-  let legat: number | null = null;
-  if (Number.isInteger(evenimentId)) {
-    const [e] = await db
-      .select()
-      .from(evenimente)
-      .where(eq(evenimente.id, evenimentId as number));
-    if (e) {
-      legat = e.id;
-      if (model === "eveniment") {
-        titlu = e.titlu;
-        // Înscrierea se închide când începe seara.
-        const inceputul = `${e.data}T${/^\d{2}:\d{2}$/.test(e.ora ?? "") ? e.ora : "23:59"}`;
-        if (inceputul > momentulAcum()) inchideLa = inceputul;
-      }
-    }
+  if (intalnire && MODELE.find((m) => m.cheie === model)?.inscriere) {
+    // Înscrierea se închide când începe seara.
+    const { data, ora } = intalnire;
+    const inceputul = `${data}T${/^\d{2}:\d{2}$/.test(ora ?? "") ? ora : "23:59"}`;
+    if (inceputul > momentulAcum()) inchideLa = inceputul;
   }
 
   const [nou] = await db
     .insert(formulare)
     .values({
       cod: codNou(),
-      titlu,
+      titlu: inceput.titlu,
       descriere: inceput.descriere || null,
       intrebari: JSON.stringify(inceput.intrebari),
+      unSingurRaspuns: inceput.unSingurRaspuns,
       mesajFinal: inceput.mesajFinal || null,
+      mesajInchis: inceput.mesajInchis || null,
       inchideLa,
-      evenimentId: legat,
+      evenimentId: intalnire?.id ?? null,
       creatDeId: admin.id,
     })
     .returning({ id: formulare.id });
-  await scrieAudit(admin.id, "formular:creat", { formularId: nou.id, titlu });
+  await scrieAudit(admin.id, "formular:creat", {
+    formularId: nou.id,
+    titlu: inceput.titlu,
+  });
   improspateaza();
   redirect(`/admin/formulare/${nou.id}/modifica`);
 }
@@ -112,6 +124,7 @@ export async function copiazaFormularul(formularId: number) {
       unSingurRaspuns: f.unSingurRaspuns,
       locuri: f.locuri,
       mesajFinal: f.mesajFinal,
+      mesajInchis: f.mesajInchis,
       butonText: f.butonText,
       butonLink: f.butonLink,
       creatDeId: admin.id,
@@ -126,17 +139,35 @@ export async function copiazaFormularul(formularId: number) {
   redirect(`/admin/formulare/${nou.id}/modifica`);
 }
 
+const schemaId = z.string().regex(/^[a-z0-9]{2,24}$/i);
+const schemaTinta = z.union([z.literal(LA_TRIMITERE), schemaId]);
+const schemaVarianta = z.string().max(LIMITE.varianta);
+
+/** Cel mult atâtea trimiteri la o întrebare; la „grupa" e câte una de grupă. */
+const MAX_SALTURI = 200;
+
 const schemaIntrebare = z.object({
-  id: z.string().regex(/^[a-z0-9]{2,24}$/i),
+  // Astea două înseamnă altceva într-o trimitere.
+  id: schemaId.refine((id) => id !== LA_TRIMITERE && id !== PRIMA_PAGINA),
   tip: z.enum(Object.keys(TIPURI) as [TipIntrebare, ...TipIntrebare[]]),
   titlu: z.string().max(LIMITE.titlu),
   descriere: z.string().max(LIMITE.descriere),
   obligatorie: z.boolean(),
-  variante: z.array(z.string().max(LIMITE.varianta)).max(LIMITE.variante),
+  variante: z.array(schemaVarianta).max(LIMITE.variante),
   cuAlta: z.boolean(),
   maiMulti: z.boolean(),
   capatMic: z.string().max(60),
   capatMare: z.string().max(60),
+  salturi: z
+    .record(schemaVarianta, schemaTinta)
+    .refine((s) => Object.keys(s).length <= MAX_SALTURI)
+    .optional(),
+  limite: z
+    .record(schemaVarianta, z.number().int().min(1).max(5000))
+    .refine((l) => Object.keys(l).length <= LIMITE.variante)
+    .optional(),
+  apoi: schemaTinta.optional(),
+  telefonMusafir: z.boolean().optional(),
 });
 
 const schemaFormular = z.object({
@@ -155,6 +186,7 @@ const schemaFormular = z.object({
     .nullable(),
   locuri: z.number().int().min(1).max(5000).nullable(),
   mesajFinal: z.string().max(LIMITE.descriere),
+  mesajInchis: z.string().max(LIMITE.descriere),
   butonText: z.string().max(60),
   butonLink: z.string().max(500),
   evenimentId: z.number().int().positive().nullable(),
@@ -179,11 +211,15 @@ export async function salveazaFormularul(
     return { eroare: "O întrebare apare de două ori." };
   }
 
+  // Prin aceleași funcții ca în editor: chei fără variantă, trimiteri înapoi
+  // sau spre secțiuni care nu mai sunt, bife de la alt tip - toate cad aici.
+  const intrebari = dinLucru(date.intrebari.map(inLucru));
+
   const link = linkCurat(date.butonLink);
   if (link === null) return { eroare: "Linkul butonului nu e bun." };
 
   if (f.stare === "deschis") {
-    const [prima] = ceMaiLipseste(date);
+    const [prima] = ceMaiLipseste({ ...date, intrebari });
     if (prima) return { eroare: prima };
   }
   if (date.evenimentId !== null) {
@@ -200,21 +236,12 @@ export async function salveazaFormularul(
       titlu: date.titlu.trim(),
       descriere: date.descriere.trim() || null,
       imagineId: date.imagineId,
-      intrebari: JSON.stringify(
-        date.intrebari.map((i) => ({
-          ...i,
-          titlu: i.titlu.trim(),
-          descriere: i.descriere.trim(),
-          obligatorie: i.tip === "cine" || i.obligatorie,
-          variante: areVariante(i.tip)
-            ? i.variante.map((v) => v.trim()).filter(Boolean)
-            : [],
-        })),
-      ),
+      intrebari: JSON.stringify(intrebari),
       unSingurRaspuns: date.unSingurRaspuns,
       inchideLa: date.inchideLa,
       locuri: date.locuri,
       mesajFinal: date.mesajFinal.trim() || null,
+      mesajInchis: date.mesajInchis.trim() || null,
       butonText: date.butonText.trim() || null,
       butonLink: link || null,
       evenimentId: date.evenimentId,
@@ -233,6 +260,7 @@ function pentruVerificare(f: Formular): FormularDeEditat {
     descriere: f.descriere ?? "",
     intrebari: intrebarileLui(f),
     mesajFinal: f.mesajFinal ?? "",
+    mesajInchis: f.mesajInchis ?? "",
     butonText: f.butonText ?? "",
     butonLink: f.butonLink ?? "",
   };

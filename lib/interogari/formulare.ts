@@ -16,21 +16,24 @@ import {
   raspunsuri,
   type Formular,
 } from "@/lib/db/schema";
+import { locuriPeVariante, type LocuriPeVariante } from "@/lib/formulare/pagini";
 import {
   citesteIntrebari,
   citesteValori,
   type Intrebare,
   type RaspunsTrimis,
+  type Valoare,
   type Valori,
 } from "@/lib/formulare/tipuri";
 import { momentulAcum } from "@/lib/util/date";
-import { acelasiNume, cuvinteleNumelui, numeScurte, poateAcelasiOm } from "@/lib/util/text";
+import { etichetaClasa } from "@/lib/util/etichete";
+import { acelasiNume, cuvinteleNumelui, poateAcelasiOm } from "@/lib/util/text";
 
 /**
  * Formularele și răspunsurile lor.
  *
- * Două feluri de citiri, ținute separat: cele pentru pagina publică dau
- * numele scurtate și nimic altceva de pe fișe; cele pentru coordonatori, tot.
+ * Două feluri de citiri, ținute separat: cele pentru pagina publică dau doar
+ * numele și nimic altceva de pe fișe; cele pentru coordonatori, tot.
  */
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -97,18 +100,43 @@ export async function grupelePublice(): Promise<GrupaPublica[]> {
     .orderBy(asc(grupe.nume));
 }
 
-/** Oamenii unei grupe, cu numele scurtate. Nimic altceva nu pleacă de aici. */
+/**
+ * Oamenii unei grupe, cu numele întregi: din „Lucas A." și „Lucas A." nu știe
+ * nimeni care e el. Doi cu exact același nume primesc și clasa. Nimic altceva
+ * nu pleacă de aici.
+ */
 export async function oameniiPublici(grupaId: number): Promise<PersoanaPublica[]> {
   const randuri = await db
-    .select({ id: membri.id, nume: membri.nume })
+    .select({ id: membri.id, nume: membri.nume, clasa: membri.clasa })
     .from(membri)
     .innerJoin(grupe, eq(grupe.id, membri.grupaId))
     .where(
       and(eq(membri.grupaId, grupaId), eq(membri.activ, true), eq(grupe.activa, true)),
     );
   randuri.sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
-  const scurte = numeScurte(randuri.map((r) => r.nume));
-  return randuri.map((r, i) => ({ id: r.id, nume: scurte[i] }));
+  return randuri.map((r) => {
+    const areOmonim = randuri.some((x) => x.id !== r.id && acelasiNume(x.nume, r.nume));
+    const clasa = areOmonim ? etichetaClasa(r.clasa) : "";
+    return { id: r.id, nume: clasa ? `${r.nume} (${clasa})` : r.nume };
+  });
+}
+
+const areLimite = (i: Intrebare) => Object.keys(i.limite ?? {}).length > 0;
+
+/**
+ * Câte locuri mai sunt la variantele cu limită, după toate răspunsurile primite.
+ * La un formular fără limite nu citește nimic.
+ */
+export async function locurileVariantelor(
+  formularId: number,
+  intrebari: Intrebare[],
+): Promise<LocuriPeVariante | undefined> {
+  if (!intrebari.some(areLimite)) return undefined;
+  const toate = await db
+    .select({ valori: raspunsuri.valori })
+    .from(raspunsuri)
+    .where(eq(raspunsuri.formularId, formularId));
+  return locuriPeVariante(intrebari, toate.map((r) => citesteValori(r.valori)));
 }
 
 /** Când a trimis cineva răspunsul la un formular, dacă l-a trimis. */
@@ -183,7 +211,7 @@ export async function raspunsurileTelefonului(
             {
               fel: "pulsist",
               membruId: o.p.membruId,
-              nume: numeScurte([o.membruNume ?? o.p.nume])[0],
+              nume: o.membruNume ?? o.p.nume,
               grupa: o.grupaNume ?? "",
             },
           ];
@@ -204,18 +232,24 @@ export async function raspunsurileTelefonului(
 const cheiaPulsistului = (membruId: number) => `m:${membruId}`;
 const cheiaNumelui = (nume: string) => `n:${cuvinteleNumelui(nume).join(" ")}`;
 
+/** Ce s-a ales, ca listă, și la „una", și la „mai multe". */
+const variantele = (v: Valoare | undefined): string[] =>
+  Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
+
 export type RezultatSalvare =
   | { fel: "salvat" }
   /** Cineva din răspuns a mai trimis unul. */
   | { fel: "deja"; nume: string; candva: Date | null }
   | { fel: "fara-locuri"; ramase: number }
+  /** S-a ales o variantă care s-a completat; `intrebari` = la ce întrebări. */
+  | { fel: "variante-pline"; intrebari: string[] }
   | { fel: "persoana-disparuta" }
   | { fel: "raspuns-disparut" };
 
 /**
  * Scrie un răspuns, nou sau modificat.
  *
- * Tot ce depinde de ceilalți (locurile, „a mai răspuns?") se verifică în
+ * Tot ce depinde de ceilalți (locurile, variantele, „a mai răspuns?") se verifică în
  * aceeași tranzacție cu scrierea. Altfel două familii care apasă deodată ar
  * lua amândouă ultimul loc.
  */
@@ -308,7 +342,6 @@ export async function salveazaRaspunsul(optiuni: {
     if (chei.length > 0) {
       const [altul] = await tx
         .select({
-          fel: persoaneRaspuns.fel,
           nume: persoaneRaspuns.nume,
           creatLa: raspunsuri.creatLa,
         })
@@ -325,7 +358,7 @@ export async function salveazaRaspunsul(optiuni: {
       if (altul) {
         return {
           fel: "deja",
-          nume: altul.fel === "pulsist" ? numeScurte([altul.nume])[0] : altul.nume,
+          nume: altul.nume,
           candva: altul.creatLa,
         };
       }
@@ -337,6 +370,33 @@ export async function salveazaRaspunsul(optiuni: {
       // Cine doar își corectează răspunsul nu-și pierde locul pe care îl are.
       if (deScris.length > ramase && deScris.length > vechi.length) {
         return { fel: "fara-locuri", ramase };
+      }
+    }
+
+    const cuLimita = intrebarileLui(f).filter(
+      (i) => areLimite(i) && curat.valori[i.id] !== undefined,
+    );
+    if (cuLimita.length > 0) {
+      const toate = await tx
+        .select({ id: raspunsuri.id, valori: raspunsuri.valori })
+        .from(raspunsuri)
+        .where(eq(raspunsuri.formularId, f.id));
+      const aleCui = (alMeu: boolean) =>
+        toate
+          .filter((r) => (r.id === raspunsId) === alMeu)
+          .map((r) => citesteValori(r.valori));
+      const ramase = locuriPeVariante(cuLimita, aleCui(false));
+      const [aleMele = {}] = aleCui(true);
+      const pline = cuLimita.filter((i) => {
+        const aveam = variantele(aleMele[i.id]);
+        return variantele(curat.valori[i.id]).some(
+          // Varianta pe care o avea deja rămâne a lui, chiar dacă e plină.
+          (v) =>
+            Object.hasOwn(ramase[i.id], v) && ramase[i.id][v] === 0 && !aveam.includes(v),
+        );
+      });
+      if (pline.length > 0) {
+        return { fel: "variante-pline", intrebari: pline.map((i) => i.id) };
       }
     }
 

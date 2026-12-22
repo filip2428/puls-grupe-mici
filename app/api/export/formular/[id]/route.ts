@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { scrieAudit } from "@/lib/audit";
 import { ceruteAdmin } from "@/lib/auth/sesiune";
 import { adaugaFoaie, adaugaFoaieDespre, type ColoanaExcel } from "@/lib/excel";
+import { esteIntrebare } from "@/lib/formulare/tipuri";
 import { valoareCaText } from "@/lib/formulare/verificare";
 import {
   formularul,
@@ -27,7 +28,7 @@ export async function GET(
   const f = await formularul(Number((await ctx.params).id));
   if (!f) return new NextResponse("Formularul nu există.", { status: 404 });
 
-  const intrebari = intrebarileLui(f).filter((i) => i.tip !== "sectiune");
+  const intrebari = intrebarileLui(f).filter((i) => esteIntrebare(i.tip));
   const raspunsuri = await raspunsurileFormularului(f.id);
   const simple = intrebari.filter((i) => i.tip !== "cine" && i.tip !== "insotitori");
   const areCine = intrebari.some((i) => i.tip === "cine");

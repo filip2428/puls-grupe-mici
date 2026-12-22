@@ -60,11 +60,14 @@ export default async function PaginaFormulare({
       </div>
 
       <section className="card p-4">
-        <h2 className="titlu-sectiune mb-3">
+        <h2 className="titlu-sectiune">
           {intalnire
             ? `Formular pentru ${intalnire.titlu}, ${dataNumerica(intalnire.data)}`
             : "Formular nou"}
         </h2>
+        <p className="mt-0.5 mb-3 text-sm text-cenusiu">
+          Pornești de la un model și schimbi în el orice vrei.
+        </p>
         <FormularNou evenimentId={intalnire?.id ?? null} />
         {intalnire && deLegat.length > 0 && (
           <LeagaFormular evenimentId={intalnire.id} formulare={deLegat} />

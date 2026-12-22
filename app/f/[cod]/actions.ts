@@ -10,12 +10,16 @@ import {
 import { ipulCererii, sesiuneCurenta } from "@/lib/auth/sesiune";
 import type { Formular } from "@/lib/db/schema";
 import { amprentaSauNoua, amprentaTelefonului } from "@/lib/formulare/telefon";
+import { cuGrupele, type LocuriPeVariante } from "@/lib/formulare/pagini";
+import { LIMITE, type Valori } from "@/lib/formulare/tipuri";
 import { verificaRaspunsul, type Erori } from "@/lib/formulare/verificare";
 import {
   candARaspuns,
   esteInchis,
   formularulDupaCod,
+  grupelePublice,
   intrebarileLui,
+  locurileVariantelor,
   oameniiPublici,
   raspunsurileTelefonului,
   salveazaRaspunsul,
@@ -30,7 +34,7 @@ import { dataDinMoment, dataCuAn } from "@/lib/util/date";
  *
  * Oricine poate chema acțiunile astea, cu orice în ele. Deci: nimic nu se
  * crede pe cuvânt, nimic de aici nu scrie pe fișele pulsiștilor, iar înapoi
- * pleacă doar numele scurtate.
+ * pleacă doar numele, și doar cât timp formularul întreabă de ele.
  */
 
 /**
@@ -103,20 +107,22 @@ const schemaRaspuns = z.object({
   insotitori: z
     .array(z.object({ nume: z.string().max(200), adult: z.boolean() }))
     .max(30),
-  valori: z.record(
-    z.string().max(40),
-    z.union([
-      z.string().max(4000),
-      z.array(z.string().max(400)).max(60),
-      z.number(),
-      z.null(),
-    ]),
-  ),
+  valori: z
+    .record(
+      z.string().max(40),
+      z.union([
+        z.string().max(4000),
+        z.array(z.string().max(400)).max(LIMITE.variante + 1),
+        z.number(),
+        z.null(),
+      ]),
+    )
+    .refine((v: Valori) => Object.keys(v).length <= LIMITE.intrebari),
 });
 
 export type RezultatTrimitere =
-  | { reusit: true; aleMele: RaspunsPropriu[] }
-  | { reusit: false; eroare: string; erori?: Erori };
+  | { reusit: true; aleMele: RaspunsPropriu[]; ramase?: LocuriPeVariante }
+  | { reusit: false; eroare: string; erori?: Erori; ramase?: LocuriPeVariante };
 
 const GRESIT = "N-am putut salva răspunsul. Mai încearcă o dată.";
 
@@ -142,7 +148,10 @@ export async function trimiteRaspunsul(
     return { reusit: false, eroare: GRESIT };
   }
 
-  const intrebari = intrebarileLui(f);
+  const scrise = intrebarileLui(f);
+  const intrebari = scrise.some((i) => i.tip === "grupa")
+    ? cuGrupele(scrise, await grupelePublice())
+    : scrise;
   const { curat, erori } = verificaRaspunsul(intrebari, citit.data);
   if (Object.keys(erori).length > 0) {
     return { reusit: false, eroare: "Mai e ceva de completat.", erori };
@@ -159,8 +168,9 @@ export async function trimiteRaspunsul(
 
   const amprenta = await amprentaSauNoua(f.id);
 
-  // Un formular care nu întreabă cine ești: atunci „o singură dată" e pe telefon.
-  if (f.unSingurRaspuns && raspunsId === null && !areListaDeNume(f)) {
+  // Nu știm cine e (nu s-a întrebat sau n-a vrut să spună): „o singură dată" e
+  // atunci pe telefon.
+  if (f.unSingurRaspuns && raspunsId === null && curat.persoane.length === 0) {
     if ((await raspunsurileTelefonului(f.id, amprenta)).length > 0) {
       return { reusit: false, eroare: "Ai trimis deja răspunsul de pe telefonul ăsta." };
     }
@@ -194,7 +204,11 @@ export async function trimiteRaspunsul(
 
   switch (rezultat.fel) {
     case "salvat":
-      return { reusit: true, aleMele: await raspunsurileTelefonului(f.id, amprenta) };
+      return {
+        reusit: true,
+        aleMele: await raspunsurileTelefonului(f.id, amprenta),
+        ramase: await locurileVariantelor(f.id, intrebari),
+      };
     case "deja":
       return {
         reusit: false,
@@ -211,6 +225,15 @@ export async function trimiteRaspunsul(
             : rezultat.ramase === 1
               ? "A mai rămas un singur loc."
               : `Au mai rămas doar ${rezultat.ramase} locuri.`,
+      };
+    case "variante-pline":
+      return {
+        reusit: false,
+        eroare: "Ce ai ales s-a completat între timp.",
+        erori: Object.fromEntries(
+          rezultat.intrebari.map((id) => [id, "S-a completat între timp. Alege altceva."]),
+        ),
+        ramase: await locurileVariantelor(f.id, intrebari),
       };
     case "persoana-disparuta":
       return {

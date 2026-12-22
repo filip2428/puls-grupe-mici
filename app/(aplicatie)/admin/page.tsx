@@ -4,33 +4,34 @@ import type { ReactNode } from "react";
 import { CapPagina, CAPURI } from "@/componente/CapPagina";
 import { ButonNotificari } from "@/componente/ButonNotificari";
 import { Icoana, type NumeIcoana } from "@/componente/Icoane";
+import { cuVirgula } from "@/componente/statistici/Comune";
+import { GraficSeri } from "@/componente/statistici/GraficSeri";
 import { TitluSectiune } from "@/componente/TitluSectiune";
 import { ceruteAdmin } from "@/lib/auth/sesiune";
+import { statisticiPuls } from "@/lib/interogari/puls";
 import { cautaPulsisti } from "@/lib/interogari/pulsisti";
-import { evolutiePrezenta, rezumatGrupe } from "@/lib/interogari/statistici";
-import { dataScurta } from "@/lib/util/date";
+import { rezumatGrupe } from "@/lib/interogari/statistici";
+import { anulBisericesc, dataScurta } from "@/lib/util/date";
 
 export const metadata = { title: "Administrare · Puls" };
 export const viewport = { themeColor: "#fceadc" };
 
+/** Câte seri intră în graficul de aici; toate sunt la Statistici. */
+const SERI_IN_GRAFIC = 10;
+
 export default async function PaginaAdmin() {
   await ceruteAdmin();
 
-  const [rezumate, evolutie, nerepartizati] = await Promise.all([
+  const [rezumate, puls, nerepartizati] = await Promise.all([
     rezumatGrupe(),
-    evolutiePrezenta(10),
+    statisticiPuls(anulBisericesc()),
     cautaPulsisti({ faraGrupa: true, activi: "toti" }),
   ]);
 
   const active = rezumate.filter((r) => r.activa);
   const totalPulsisti = active.reduce((s, r) => s + r.membriActivi, 0);
   const totalAlerte = active.reduce((s, r) => s + r.alerte, 0);
-  const medii = active.filter((r) => r.mediePrezenta !== null);
-  const medieGenerala = medii.length
-    ? Math.round(medii.reduce((s, r) => s + (r.mediePrezenta ?? 0), 0) / medii.length)
-    : null;
-
-  const maxim = Math.max(1, ...evolutie.map((e) => e.prezenti));
+  const ultimele = puls.seri.slice(-SERI_IN_GRAFIC);
 
   return (
     <div className="flex flex-col gap-5">
@@ -42,8 +43,8 @@ export default async function PaginaAdmin() {
           <Cifra valoare={String(totalPulsisti)} eticheta="pulsiști" />
           <Cifra valoare={String(active.length)} eticheta="grupe active" />
           <Cifra
-            valoare={medieGenerala !== null ? `${medieGenerala}%` : "-"}
-            eticheta="prezență medie"
+            valoare={cuVirgula(puls.rezumat.pulsistiPeSeara)}
+            eticheta="pulsiști pe seară"
           />
           <Cifra
             valoare={String(totalAlerte)}
@@ -128,28 +129,24 @@ export default async function PaginaAdmin() {
         <ButonNotificari />
       </section>
 
-      {evolutie.length > 0 && (
+      {ultimele.length > 0 && (
         <section className="card p-4">
-          <h2 className="mb-1 titlu-sectiune">Prezența pe săptămâni</h2>
+          <TitluSectiune
+            icoana="grafic"
+            className="mb-1"
+            dreapta={
+              <Link href="/statistici" className="link shrink-0">
+                statistici
+              </Link>
+            }
+          >
+            Ultimele seri Puls
+          </TitluSectiune>
           <p className="mb-4 text-xs text-cenusiu">
-            Câți pulsiști au fost prezenți în toată lucrarea, pe săptămâni.
+            Câți am fost în fiecare seară, cu musafiri cu tot. Media de sus e
+            fără ei, pe anul bisericesc.
           </p>
-          <ul className="flex items-end gap-2">
-            {evolutie.map((e) => (
-              <li key={e.data} className="flex flex-1 flex-col items-center gap-1">
-                <span className="link">
-                  {e.prezenti}
-                </span>
-                <div
-                  className="w-full rounded-t bg-turcoaz"
-                  style={{ height: `${Math.round((e.prezenti / maxim) * 80) + 4}px` }}
-                />
-                <span className="text-[11px] text-cenusiu">
-                  {dataScurta(e.data)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <GraficSeri seri={ultimele} />
         </section>
       )}
 

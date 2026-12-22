@@ -1,11 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { CampData } from "@/componente/CampData";
 import { Bifa, EditorIntrebare } from "@/componente/formular/EditorIntrebare";
 import { FormularPublic } from "@/componente/formular/FormularPublic";
+import {
+  copieInLucru,
+  dinLucru,
+  inLucru,
+  intrebareInLucru,
+  muta,
+  sectiunile,
+  sectiunileDupa,
+  type IntrebareInLucru,
+} from "@/componente/formular/legaturi";
 import { PozaFormular } from "@/componente/formular/PozaFormular";
 import { useSalvareEditor } from "@/componente/formular/salvareEditor";
 import { Icoana } from "@/componente/Icoane";
@@ -14,16 +24,25 @@ import {
   LIMITE,
   ORDINEA_TIPURILOR,
   TIPURI,
-  copieIntrebare,
+  esteIntrebare,
   esteSpecial,
-  intrebareNoua,
-  type Intrebare,
   type TipIntrebare,
 } from "@/lib/formulare/tipuri";
 import type { GrupaPublica } from "@/lib/interogari/formulare";
 import { dataNumerica } from "@/lib/util/date";
 
 export type IntalnireDeLegat = { id: number; titlu: string; data: string };
+
+type FormularInLucru = Omit<FormularDeEditat, "intrebari"> & {
+  intrebari: IntrebareInLucru[];
+};
+
+/** Ultima ștearsă, cât se mai poate pune la loc. */
+type Stearsa = {
+  intrebare: IntrebareInLucru;
+  /** Id-ul celei de după ea; null dacă era ultima. */
+  inainteDe: string | null;
+};
 
 /** Editorul de formulare. Se salvează singur; vezi `useSalvareEditor`. */
 export function EditorFormular({
@@ -45,44 +64,58 @@ export function EditorFormular({
   raspunsuriPeIntrebare: Record<string, number>;
 }) {
   const router = useRouter();
-  const [f, setF] = useState(initial);
+  const [f, setF] = useState<FormularInLucru>(() => ({
+    ...initial,
+    intrebari: initial.intrebari.map(inLucru),
+  }));
   const [deschisa, setDeschisa] = useState<string | null>(null);
   /** Unde se pune întrebarea nouă; null = alegerea tipului e închisă. */
   const [adaugaLa, setAdaugaLa] = useState<number | null>(null);
-  const [stearsa, setStearsa] = useState<{ intrebare: Intrebare; loc: number } | null>(
-    null,
-  );
+  const [stearsa, setStearsa] = useState<Stearsa | null>(null);
+  /** Întrebarea trasă cu mouse-ul și locul dintre rânduri în care ar cădea. */
+  const [trasa, setTrasa] = useState<{ de: number; la: number } | null>(null);
   const [previzualizare, setPrevizualizare] = useState(false);
   const [seInchide, setSeInchide] = useState(false);
-  const { nesalvat, eroare, salveaza } = useSalvareEditor(formularId, f);
 
-  const pune = (peste: Partial<FormularDeEditat>) => setF((x) => ({ ...x, ...peste }));
-  const punIntrebari = (cum: (lista: Intrebare[]) => Intrebare[]) =>
+  // Ce pleacă la server și ce se vede în previzualizare: forma curată.
+  const curat = useMemo<FormularDeEditat>(
+    () => ({ ...f, intrebari: dinLucru(f.intrebari) }),
+    [f],
+  );
+  const { nesalvat, eroare, salveaza } = useSalvareEditor(formularId, curat);
+
+  const pune = (peste: Partial<FormularInLucru>) => setF((x) => ({ ...x, ...peste }));
+  const punIntrebari = (cum: (lista: IntrebareInLucru[]) => IntrebareInLucru[]) =>
     setF((x) => ({ ...x, intrebari: cum(x.intrebari) }));
 
-  function arata(id: string, focus = false) {
+  /** Aduce rândul în ecran; cu `focus`, degetul (sau cititorul) ajunge în el. */
+  function arata(id: string, focus?: "titlu" | "rand") {
     requestAnimationFrame(() => {
       const loc = document.getElementById(`editor-${id}`);
       loc?.scrollIntoView({ block: "nearest" });
-      if (focus) loc?.querySelector<HTMLElement>("[data-titlu]")?.focus();
+      if (focus === "titlu") loc?.querySelector<HTMLElement>("[data-titlu]")?.focus();
+      if (focus === "rand") loc?.focus({ preventScroll: true });
     });
   }
 
-  function adauga(tip: TipIntrebare, loc: number) {
-    const noua = intrebareNoua(tip);
+  function insereaza(noua: IntrebareInLucru, loc: number) {
     punIntrebari((l) => [...l.slice(0, loc), noua, ...l.slice(loc)]);
     setAdaugaLa(null);
     setDeschisa(noua.id);
-    arata(noua.id, true);
   }
 
-  function muta(loc: number, cu: -1 | 1) {
-    const id = f.intrebari[loc].id;
-    punIntrebari((l) => {
-      const nou = [...l];
-      [nou[loc], nou[loc + cu]] = [nou[loc + cu], nou[loc]];
-      return nou;
-    });
+  function adauga(tip: TipIntrebare, loc: number) {
+    const noua = intrebareInLucru(tip);
+    insereaza(noua, loc);
+    // „Cine ești" e una singură: cea ștearsă nu mai are unde să se întoarcă.
+    if (esteSpecial(tip) && stearsa?.intrebare.tip === tip) setStearsa(null);
+    arata(noua.id, "titlu");
+  }
+
+  function mutaIntrebarea(de: number, la: number) {
+    const id = f.intrebari[de].id;
+    punIntrebari((l) => muta(l, de, la));
+    setAdaugaLa(null);
     arata(id);
   }
 
@@ -92,9 +125,74 @@ export function EditorFormular({
     else setSeInchide(false);
   }
 
-  const areOameni = f.intrebari.some((i) => esteSpecial(i.tip));
-  const areCine = f.intrebari.some((i) => i.tip === "cine");
-  const cateLaStearsa = stearsa ? (raspunsuriPeIntrebare[stearsa.intrebare.id] ?? 0) : 0;
+  const lista = f.intrebari;
+  const areOameni = lista.some((i) => esteSpecial(i.tip));
+  const areCine = lista.some((i) => i.tip === "cine");
+  const plin = lista.length >= LIMITE.intrebari;
+  const cateSectiuni = sectiunile(lista).length + 1;
+  const numeleGrupelor = grupe.map((g) => g.nume);
+  const loculStersei = stearsa
+    ? lista.findIndex((i) => i.id === stearsa.inainteDe)
+    : -1;
+
+  /** Al câtelea e: întrebările se numără între ele, secțiunile între ele. */
+  function numarul(loc: number): number | null {
+    const { tip } = lista[loc];
+    const pana = lista.slice(0, loc + 1);
+    if (tip === "pagina") return pana.filter((x) => x.tip === "pagina").length + 1;
+    return esteIntrebare(tip) ? pana.filter((x) => esteIntrebare(x.tip)).length : null;
+  }
+
+  const randulStersei = stearsa && (
+    <RandulStersei
+      stearsa={stearsa}
+      raspunsuri={raspunsuriPeIntrebare[stearsa.intrebare.id] ?? 0}
+      sePoate={!plin}
+      onPuneLaLoc={() => {
+        const loc = loculStersei === -1 ? lista.length : loculStersei;
+        insereaza(stearsa.intrebare, loc);
+        setStearsa(null);
+        arata(stearsa.intrebare.id, "rand");
+      }}
+    />
+  );
+
+  /** Sub întrebarea deschisă sau la capătul listei. */
+  const adaugare = (loc: number) =>
+    adaugaLa === loc ? (
+      <AlegeTipul
+        folosite={lista}
+        onAlege={(tip) => adauga(tip, loc)}
+        onRenunta={() => setAdaugaLa(null)}
+      />
+    ) : plin ? (
+      loc === lista.length && (
+        <p className="text-sm text-cenusiu">
+          Ai ajuns la {LIMITE.intrebari} de rânduri, cât încap într-un formular.
+        </p>
+      )
+    ) : (
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          aria-label="Adaugă întrebare"
+          className="buton buton-secundar px-2"
+          onClick={() => setAdaugaLa(loc)}
+        >
+          <Icoana nume="plus" marime={20} className="shrink-0" />
+          Întrebare
+        </button>
+        <button
+          type="button"
+          aria-label="Adaugă secțiune"
+          className="buton buton-secundar px-2"
+          onClick={() => adauga("pagina", loc)}
+        >
+          <Icoana nume="plus" marime={20} className="shrink-0" />
+          Secțiune
+        </button>
+      </div>
+    );
 
   return (
     <>
@@ -134,98 +232,97 @@ export function EditorFormular({
 
         <section className="flex flex-col gap-2.5">
           <h2 className="titlu-sectiune">Întrebările</h2>
-          {f.intrebari.map((i, loc) => (
-            <div key={i.id} className="flex flex-col gap-2.5">
-              {adaugaLa === loc && (
-                <AlegeTipul
-                  folosite={f.intrebari}
-                  onAlege={(tip) => adauga(tip, loc)}
-                  onRenunta={() => setAdaugaLa(null)}
+          {cateSectiuni > 1 && (
+            <p className="flex min-h-14 items-center rounded-[0.875rem] bg-turcoaz px-4 py-3 font-subtitlu font-bold">
+              Secțiunea 1 din {cateSectiuni} · Începutul
+            </p>
+          )}
+          {lista.map((i, loc) => (
+            <Fragment key={i.id}>
+              {loculStersei === loc && randulStersei}
+              <div
+                className={`relative ${i.tip === "pagina" ? "mt-4" : ""}`}
+                onDragOver={(e) => {
+                  if (!trasa) return;
+                  e.preventDefault();
+                  const { top, height } = e.currentTarget.getBoundingClientRect();
+                  const la = e.clientY > top + height / 2 ? loc + 1 : loc;
+                  if (la !== trasa.la) setTrasa({ ...trasa, la });
+                }}
+                onDrop={(e) => {
+                  if (!trasa) return;
+                  e.preventDefault();
+                  const { de, la } = trasa;
+                  setTrasa(null);
+                  mutaIntrebarea(de, la > de ? la - 1 : la);
+                }}
+              >
+                {trasa &&
+                  (trasa.la === loc ||
+                    (trasa.la === lista.length && loc === lista.length - 1)) && (
+                    <span
+                      aria-hidden
+                      className={`absolute inset-x-0 z-10 h-1 rounded-full bg-portocaliu ${
+                        trasa.la === loc ? "-top-2" : "-bottom-2"
+                      }`}
+                    />
+                  )}
+                <Maner
+                  onTrage={(e) => {
+                    // Fără date puse, Firefox nu pornește.
+                    e.dataTransfer.setData("text/plain", i.titlu);
+                    e.dataTransfer.effectAllowed = "move";
+                    const rand = e.currentTarget.parentElement;
+                    if (rand) e.dataTransfer.setDragImage(rand, 0, 20);
+                    setTrasa({ de: loc, la: loc });
+                  }}
+                  onGata={() => setTrasa(null)}
                 />
-              )}
-              <EditorIntrebare
-                intrebare={i}
-                numar={
-                  i.tip === "sectiune"
-                    ? null
-                    : f.intrebari.slice(0, loc + 1).filter((x) => x.tip !== "sectiune")
-                        .length
-                }
-                deschisa={deschisa === i.id}
-                prima={loc === 0}
-                ultima={loc === f.intrebari.length - 1}
-                onDeschide={() => {
-                  setDeschisa(i.id);
-                  arata(i.id);
-                }}
-                onSchimba={(peste) =>
-                  punIntrebari((l) =>
-                    l.map((x) => (x.id === i.id ? { ...x, ...peste } : x)),
-                  )
-                }
-                onMuta={(cu) => muta(loc, cu)}
-                onCopiaza={() => {
-                  const copia = copieIntrebare(i);
-                  punIntrebari((l) => [
-                    ...l.slice(0, loc + 1),
-                    copia,
-                    ...l.slice(loc + 1),
-                  ]);
-                  setDeschisa(copia.id);
-                  arata(copia.id);
-                }}
-                onSterge={() => {
-                  punIntrebari((l) => l.filter((x) => x.id !== i.id));
-                  setDeschisa(null);
-                  setStearsa({ intrebare: i, loc });
-                }}
-                onAdaugaSub={() => setAdaugaLa(loc + 1)}
-              />
-            </div>
+                <EditorIntrebare
+                  intrebare={i}
+                  numar={numarul(loc)}
+                  sectiuni={cateSectiuni}
+                  dupa={sectiunileDupa(lista, loc)}
+                  grupe={numeleGrupelor}
+                  deschisa={deschisa === i.id}
+                  prima={loc === 0}
+                  ultima={loc === lista.length - 1}
+                  sePoateCopia={!plin}
+                  onDeschide={() => {
+                    setDeschisa(i.id);
+                    setAdaugaLa(null);
+                    arata(i.id, "rand");
+                  }}
+                  onStrange={() => {
+                    setDeschisa(null);
+                    setAdaugaLa(null);
+                    arata(i.id, "rand");
+                  }}
+                  onSchimba={(peste) =>
+                    punIntrebari((l) =>
+                      l.map((x) => (x.id === i.id ? { ...x, ...peste } : x)),
+                    )
+                  }
+                  onMuta={(cu) => mutaIntrebarea(loc, loc + cu)}
+                  onCopiaza={() => {
+                    const copia = copieInLucru(i);
+                    insereaza(copia, loc + 1);
+                    arata(copia.id, "rand");
+                  }}
+                  onSterge={() => {
+                    punIntrebari((l) => l.filter((x) => x.id !== i.id));
+                    setDeschisa(null);
+                    setAdaugaLa(null);
+                    setStearsa({ intrebare: i, inainteDe: lista[loc + 1]?.id ?? null });
+                  }}
+                />
+              </div>
+              {deschisa === i.id && adaugare(loc + 1)}
+            </Fragment>
           ))}
-
-          {stearsa && (
-            <div role="status" className="card flex items-center gap-3 bg-insigna p-3">
-              <p className="min-w-0 flex-1 text-sm">
-                Ai șters „{stearsa.intrebare.titlu || TIPURI[stearsa.intrebare.tip].nume}”.
-                {cateLaStearsa > 0 &&
-                  ` ${cateLaStearsa === 1 ? "Un răspuns" : `${cateLaStearsa} răspunsuri`} la ea nu se mai văd.`}
-              </p>
-              <button
-                type="button"
-                className="link shrink-0"
-                onClick={() => {
-                  punIntrebari((l) => [
-                    ...l.slice(0, stearsa.loc),
-                    stearsa.intrebare,
-                    ...l.slice(stearsa.loc),
-                  ]);
-                  setStearsa(null);
-                }}
-              >
-                Pune-o la loc
-              </button>
-            </div>
-          )}
-
-          {adaugaLa === f.intrebari.length ? (
-            <AlegeTipul
-              folosite={f.intrebari}
-              onAlege={(tip) => adauga(tip, f.intrebari.length)}
-              onRenunta={() => setAdaugaLa(null)}
-            />
-          ) : (
-            f.intrebari.length < LIMITE.intrebari && (
-              <button
-                type="button"
-                className="buton buton-secundar w-full"
-                onClick={() => setAdaugaLa(f.intrebari.length)}
-              >
-                <Icoana nume="plus" marime={20} />
-                Adaugă o întrebare
-              </button>
-            )
-          )}
+          {loculStersei === -1 && randulStersei}
+          {(lista.length === 0 || deschisa !== lista[lista.length - 1].id) &&
+            adaugare(lista.length)}
         </section>
 
         <section className="card flex flex-col gap-3 p-4">
@@ -318,6 +415,20 @@ export function EditorFormular({
               onChange={(e) => pune({ butonLink: e.target.value })}
             />
           </label>
+          <label>
+            <span className="eticheta">Mesajul după ce se închide (opțional)</span>
+            <textarea
+              className="camp"
+              rows={3}
+              value={f.mesajInchis}
+              maxLength={LIMITE.descriere}
+              placeholder={MESAJ_INCHIS}
+              onChange={(e) => pune({ mesajInchis: e.target.value })}
+            />
+            <span className="mt-1 block text-sm text-cenusiu">
+              Îl vede cine deschide linkul prea târziu.
+            </span>
+          </label>
         </section>
       </div>
 
@@ -358,14 +469,7 @@ export function EditorFormular({
       {previzualizare && (
         <Previzualizare onInchide={() => setPrevizualizare(false)}>
           <FormularPublic
-            formular={{
-              cod,
-              ...f,
-              intrebari: f.intrebari.map((i) => ({
-                ...i,
-                variante: i.variante.filter((v) => v.trim()),
-              })),
-            }}
+            formular={{ cod, ...curat }}
             grupe={grupe}
             aleMele={[]}
             locuriRamase={f.locuri}
@@ -378,23 +482,96 @@ export function EditorFormular({
   );
 }
 
+/** Ce scrie în locul mesajului de închidere, dacă îl lasă gol. */
+const MESAJ_INCHIS =
+  "Nu mai primim răspunsuri aici. Pentru orice întrebare, scrie-i liderului tău.";
+
+/**
+ * Mânerul de tras, în stânga rândului. Doar pe ecran lat și cu mouse; pe
+ * telefon și din tastatură se mută cu săgețile din întrebarea deschisă.
+ */
+function Maner({
+  onTrage,
+  onGata,
+}: {
+  onTrage: (e: React.DragEvent<HTMLSpanElement>) => void;
+  onGata: () => void;
+}) {
+  return (
+    <span
+      draggable
+      aria-hidden
+      title="Trage ca s-o muți"
+      className="absolute top-1.5 -left-11 hidden h-11 w-11 cursor-grab items-center justify-center text-cenusiu lg:pointer-fine:flex"
+      onDragStart={onTrage}
+      onDragEnd={onGata}
+    >
+      <svg width={12} height={20} viewBox="0 0 12 20" fill="currentColor">
+        {[3, 10, 17].map((y) => (
+          <Fragment key={y}>
+            <circle cx={2.5} cy={y} r={1.8} />
+            <circle cx={9.5} cy={y} r={1.8} />
+          </Fragment>
+        ))}
+      </svg>
+    </span>
+  );
+}
+
+/** Rândul care ține locul întrebării șterse, cât te poți răzgândi. */
+function RandulStersei({
+  stearsa: { intrebare: i },
+  raspunsuri,
+  sePoate,
+  onPuneLaLoc,
+}: {
+  stearsa: Stearsa;
+  raspunsuri: number;
+  sePoate: boolean;
+  onPuneLaLoc: () => void;
+}) {
+  return (
+    <div role="status" className="card flex items-center gap-3 bg-insigna p-3">
+      <p className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
+        Ai șters „{i.titlu || TIPURI[i.tip].nume}”.
+        {i.tip === "pagina" && " Întrebările din ea au rămas, la secțiunea dinainte."}
+        {raspunsuri > 0 &&
+          ` ${raspunsuri === 1 ? "Un răspuns" : `${raspunsuri} răspunsuri`} la ea nu se mai văd.`}
+      </p>
+      {sePoate && (
+        <button type="button" className="link shrink-0" onClick={onPuneLaLoc}>
+          Pune-o la loc
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Tipurile de întrebări. Cele care știu de pulsiști stau primele, o dată fiecare. */
 function AlegeTipul({
   folosite,
   onAlege,
   onRenunta,
 }: {
-  folosite: Intrebare[];
+  folosite: IntrebareInLucru[];
   onAlege: (tip: TipIntrebare) => void;
   onRenunta: () => void;
 }) {
   const libere = ORDINEA_TIPURILOR.filter(
     (t) => !esteSpecial(t) || !folosite.some((i) => i.tip === t),
   );
+  const titlu = useRef<HTMLHeadingElement>(null);
+  // Butonul apăsat a dispărut: de aici se merge mai departe cu tastatura.
+  useEffect(() => {
+    titlu.current?.focus({ preventScroll: true });
+    titlu.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
     <div className="card border-2 border-portocaliu p-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="titlu-mic">Ce fel de întrebare?</h3>
+        <h3 ref={titlu} tabIndex={-1} className="titlu-mic scroll-mb-80 outline-none">
+          Ce fel de întrebare?
+        </h3>
         <button type="button" className="link" onClick={onRenunta}>
           Renunță
         </button>
@@ -430,7 +607,7 @@ function Inchidere({
   return (
     <div>
       <span className="eticheta">Se închide singur (opțional)</span>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2">
         <div className="flex-1">
           {/* Cheia: câmpul de dată își ține singur valoarea, deci la „Scoate" îl refacem. */}
           <CampData

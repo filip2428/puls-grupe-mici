@@ -1,5 +1,7 @@
+import { drumul } from "@/lib/formulare/pagini";
 import {
   LIMITE,
+  esteIntrebare,
   type Intrebare,
   type RaspunsTrimis,
   type Valoare,
@@ -34,7 +36,8 @@ export function numeCurat(brut: string): string {
   return brut.replace(/\s+/g, " ").trim().slice(0, LIMITE.numePersoana);
 }
 
-const areNumeIntreg = (nume: string) =>
+/** Prenume și nume, nu doar unul din ele. */
+export const areNumeIntreg = (nume: string) =>
   numeCurat(nume).split(" ").filter((c) => c.length >= 2).length >= 2;
 
 /** Verifică un răspuns obișnuit și îl aduce la forma în care se salvează. */
@@ -59,10 +62,13 @@ function verificaValoarea(
       return { valoare: text };
     }
     case "una":
-    case "lista": {
+    case "lista":
+    case "grupa": {
       const text = typeof v === "string" ? v.trim() : "";
       if (!text) return lipsa;
-      if (i.variante.includes(text)) return { valoare: text };
+      // Varianta se salvează cum e scrisă în formular, cu tot cu spațiile ei.
+      const varianta = i.variante.find((x) => x.trim() === text);
+      if (varianta !== undefined) return { valoare: varianta };
       if (i.tip === "una" && i.cuAlta && text.length <= LIMITE.textScurt) {
         return { valoare: text };
       }
@@ -72,7 +78,13 @@ function verificaValoarea(
       const alese = Array.isArray(v)
         ? [...new Set(v.map((x) => String(x).trim()).filter(Boolean))]
         : [];
-      if (alese.length === 0) return lipsa;
+      if (alese.length === 0) {
+        // O singură variantă, obligatorie: nu e o alegere, e o confirmare.
+        const confirmare = i.obligatorie && i.variante.length === 1 && !i.cuAlta;
+        return confirmare
+          ? { valoare: null, eroare: "Bifează căsuța ca să mergi mai departe." }
+          : lipsa;
+      }
       const altele = alese.filter((x) => !i.variante.includes(x));
       const bune =
         altele.length === 0 ||
@@ -117,10 +129,37 @@ function verificaValoarea(
 }
 
 /**
+ * Valorile, în forma în care se salvează; cele greșite lipsesc.
+ *
+ * Drumul prin pagini se hotărăște din ele, nu din ce s-a tastat: „Vin " scris
+ * la „Altceva" e tot varianta „Vin", cu saltul ei, și în telefon, și pe server.
+ */
+export function valoriCurate(intrebari: Intrebare[], valori: Valori): Valori {
+  const curate: Valori = {};
+  for (const i of intrebari) {
+    const { valoare } = verificaValoarea(i, valori[i.id]);
+    if (valoare !== null) curate[i.id] = valoare;
+  }
+  return curate;
+}
+
+/**
  * Verifică tot răspunsul. Întoarce ce se salvează și, la fiecare întrebare
  * greșită, de ce. Dacă `erori` e gol, răspunsul e bun.
+ *
+ * Contează doar paginile prin care trece omul: ce n-a văzut nu i se cere, iar
+ * ce a rămas completat pe o pagină părăsită nu se salvează.
  */
 export function verificaRaspunsul(
+  intrebari: Intrebare[],
+  trimis: RaspunsTrimis,
+): { curat: RaspunsTrimis; erori: Erori } {
+  const vazute = drumul(intrebari, valoriCurate(intrebari, trimis.valori));
+  return verificaIntrebarile(vazute.flatMap((p) => p.intrebari), trimis);
+}
+
+/** Verifică doar întrebările date: cele de pe o pagină, la „Înainte". */
+export function verificaIntrebarile(
   intrebari: Intrebare[],
   trimis: RaspunsTrimis,
 ): { curat: RaspunsTrimis; erori: Erori } {
@@ -130,7 +169,7 @@ export function verificaRaspunsul(
   let insotitori: RaspunsTrimis["insotitori"] = [];
 
   for (const i of intrebari) {
-    if (i.tip === "sectiune") continue;
+    if (!esteIntrebare(i.tip)) continue;
 
     if (i.tip === "cine") {
       const maxim = i.maiMulti ? LIMITE.pulsisti : 1;
@@ -140,7 +179,7 @@ export function verificaRaspunsul(
           : { ...p, nume: numeCurat(p.nume), telefon: p.telefon.trim() },
       );
       if (persoane.length === 0) {
-        erori[i.id] = "Alege-ți grupa și numele.";
+        if (i.obligatorie) erori[i.id] = "Alege-ți grupa și numele.";
         continue;
       }
       const ids = persoane.flatMap((p) => (p.fel === "pulsist" ? [p.membruId] : []));
@@ -155,6 +194,8 @@ export function verificaRaspunsul(
           const numar = telefonCurat(p.telefon);
           if (numar) p.telefon = numar;
           else erori[i.id] = "Telefonul nu pare întreg. Ex. 0722 123 456.";
+        } else if (i.telefonMusafir) {
+          erori[i.id] = "Scrie și telefonul unui părinte.";
         }
       }
       continue;

@@ -787,6 +787,8 @@ export const formulare = sqliteTable(
     /** Câte persoane încap, cu tot cu însoțitori. Gol = oricâte. */
     locuri: integer("locuri"),
     mesajFinal: text("mesaj_final"),
+    /** Ce citește cine ajunge după ce s-a închis. Gol = textul obișnuit. */
+    mesajInchis: text("mesaj_inchis"),
     /** Butonul de la final - de obicei linkul comunității de WhatsApp. */
     butonText: text("buton_text"),
     butonLink: text("buton_link"),

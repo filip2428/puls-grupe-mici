@@ -10,6 +10,8 @@ export type TipIntrebare =
   /* Întrebările care știu de pulsiști. Cel mult una din fiecare. */
   | "cine"
   | "insotitori"
+  /** Doar grupa, fără nume: pentru păreri la care nu contează cine le scrie. */
+  | "grupa"
   /* Întrebările obișnuite. */
   | "text"
   | "text_lung"
@@ -22,7 +24,12 @@ export type TipIntrebare =
   | "data"
   | "telefon"
   /* Nu întreabă nimic: un titlu și un text între întrebări. */
-  | "sectiune";
+  | "sectiune"
+  /* De aici începe o pagină nouă, cu „Înainte" și „Înapoi". */
+  | "pagina";
+
+/** Unde se poate sări: la o pagină (id-ul ei) sau direct la trimitere. */
+export const LA_TRIMITERE = "trimite";
 
 export type Intrebare = {
   id: string;
@@ -33,14 +40,44 @@ export type Intrebare = {
   obligatorie: boolean;
   /** La „una", „mai_multe" și „lista". */
   variante: string[];
-  /** La „una" și „mai_multe": și o căsuță „Altceva". */
+  /**
+   * La „una" și „mai_multe": și o căsuță „Altceva". La „grupa": și varianta
+   * `FARA_GRUP_MIC`.
+   */
   cuAlta: boolean;
   /** La „cine": un părinte poate bifa mai mulți copii deodată. */
   maiMulti: boolean;
   /** La „nota": ce înseamnă 1 și ce înseamnă 5. */
   capatMic: string;
   capatMare: string;
+
+  /*
+    Cele de mai jos lipsesc la formularele făcute înainte să existe ele, deci
+    se citesc mereu cu „?? ceva". Varianta e cheia, cu textul ei: când i se
+    schimbă textul, editorul mută și cheia.
+  */
+  /**
+   * La „una", „lista", „da_nu" (cheile „da" și „nu") și „grupa" (cheile
+   * `TOATE_GRUPELE` și `FARA_GRUP_MIC`): la ce pagină duce fiecare răspuns.
+   * Lipsă = pagina următoare.
+   */
+  salturi?: Record<string, string>;
+  /** La „una", „mai_multe" și „lista": câți pot alege o variantă. */
+  limite?: Record<string, number>;
+  /** La „pagina": ce urmează după ea. Lipsă = pagina următoare. */
+  apoi?: string;
+  /** La „cine": cine nu e pe listă trebuie să lase telefonul unui părinte. */
+  telefonMusafir?: boolean;
 };
+
+/** Varianta de la „grupa" pentru cine nu e încă repartizat. */
+export const FARA_GRUP_MIC = "Nu sunt încă într-un grup mic";
+
+/**
+ * Cheia din `salturi` pentru oricare grupă. Nu pe nume: grupele se fac și se
+ * redenumesc și după ce formularul a plecat la oameni.
+ */
+export const TOATE_GRUPELE = "*";
 
 export const TIPURI: Record<
   TipIntrebare,
@@ -56,6 +93,10 @@ export const TIPURI: Record<
     explicatie: "Frați, prieteni sau părinți care nu sunt la Puls",
     special: true,
   },
+  grupa: {
+    nume: "Grupa mică, fără nume",
+    explicatie: "Pentru păreri anonime: grupele se pun singure",
+  },
   text: { nume: "Text scurt", explicatie: "Un rând" },
   text_lung: { nume: "Text lung", explicatie: "Câteva rânduri" },
   una: { nume: "O variantă", explicatie: "Alege una din mai multe" },
@@ -67,6 +108,10 @@ export const TIPURI: Record<
   data: { nume: "Dată", explicatie: "O zi din calendar" },
   telefon: { nume: "Telefon", explicatie: "Verifică dacă numărul e întreg" },
   sectiune: { nume: "Titlu și text", explicatie: "Desparte întrebările" },
+  pagina: {
+    nume: "Secțiune nouă",
+    explicatie: "Ce urmează se vede pe altă pagină",
+  },
 };
 
 export const ORDINEA_TIPURILOR = Object.keys(TIPURI) as TipIntrebare[];
@@ -79,9 +124,19 @@ export function areVariante(tip: TipIntrebare): boolean {
   return tip === "una" || tip === "mai_multe" || tip === "lista";
 }
 
+/** „Titlu și text" și „Secțiune nouă": n-au răspuns, deci nici număr. */
+export function esteIntrebare(tip: TipIntrebare): boolean {
+  return tip !== "sectiune" && tip !== "pagina";
+}
+
+/** Răspunsul la ea poate duce la altă pagină. */
+export function poateSari(tip: TipIntrebare): boolean {
+  return tip === "una" || tip === "lista" || tip === "da_nu" || tip === "grupa";
+}
+
 /** Limitele, la un loc: le folosesc și câmpurile, și serverul. */
 export const LIMITE = {
-  intrebari: 40,
+  intrebari: 60,
   variante: 40,
   titlu: 200,
   descriere: 2000,
@@ -97,6 +152,12 @@ function idNou(): string {
   return "i" + Math.random().toString(36).slice(2, 10);
 }
 
+const TITLURI: Partial<Record<TipIntrebare, string>> = {
+  cine: "Cine ești?",
+  insotitori: "Mai vine cineva cu tine?",
+  grupa: "Din ce grup mic faci parte?",
+};
+
 /** O întrebare nouă, cu restul câmpurilor goale. */
 export function intrebareNoua(
   tip: TipIntrebare,
@@ -105,7 +166,7 @@ export function intrebareNoua(
   return {
     id: idNou(),
     tip,
-    titlu: tip === "cine" ? "Cine ești?" : tip === "insotitori" ? "Mai vine cineva cu tine?" : "",
+    titlu: TITLURI[tip] ?? "",
     descriere: "",
     obligatorie: tip === "cine",
     variante: areVariante(tip) ? ["", ""] : [],
@@ -118,7 +179,13 @@ export function intrebareNoua(
 }
 
 export function copieIntrebare(i: Intrebare): Intrebare {
-  return { ...i, id: idNou(), variante: [...i.variante] };
+  return {
+    ...i,
+    id: idNou(),
+    variante: [...i.variante],
+    ...(i.salturi && { salturi: { ...i.salturi } }),
+    ...(i.limite && { limite: { ...i.limite } }),
+  };
 }
 
 /** Ce s-a răspuns la o întrebare obișnuită. */

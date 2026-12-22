@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Caseta, Tabel, cuVirgula, laSuta as pr } from "@/componente/statistici/Comune";
+import { CifrePuls } from "@/componente/statistici/SectiunePuls";
 import { anArhivat } from "@/lib/arhiva";
 import { ceruteAdmin } from "@/lib/auth/sesiune";
 import { ETICHETE_STARE } from "@/lib/citire";
@@ -18,7 +20,6 @@ export default async function PaginaAnArhivat({
 
   const { f } = an;
   const s = f.statistici;
-  const pr = (p: number | null) => (p !== null ? `${p}%` : "-");
 
   return (
     <div className="flex flex-col gap-5">
@@ -38,9 +39,16 @@ export default async function PaginaAnArhivat({
         </a>
       </div>
 
-      <section className="card cifre grid-cols-2 sm:grid-cols-4">
-        <Caseta valoare={String(s.rezumat.intalniri)} eticheta="întâlniri" />
-        <Caseta valoare={pr(s.rezumat.procent)} eticheta="prezență medie" />
+      {f.puls && <CifrePuls s={f.puls} />}
+
+      <section className={`card cifre grid-cols-2 ${f.puls ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
+        {/* Anii arhivați înainte de cifrele pe seri au doar foile grupelor. */}
+        {!f.puls && (
+          <>
+            <Caseta valoare={String(s.rezumat.intalniri)} eticheta="întâlniri" />
+            <Caseta valoare={pr(s.rezumat.procent)} eticheta="prezență medie" />
+          </>
+        )}
         <Caseta valoare={String(s.rezumat.membri)} eticheta="pulsiști" />
         <Caseta valoare={String(s.rezumat.botezuri)} eticheta="botezuri" />
         <Caseta valoare={String(s.rezumat.musafiri)} eticheta="musafiri" />
@@ -49,9 +57,47 @@ export default async function PaginaAnArhivat({
         <Caseta valoare={pr(f.citire.total.procentMediu)} eticheta="citit în medie" />
       </section>
 
+      {f.puls ? (
+        <>
+          <Tabel
+            titlu="Pe luni"
+            explicatie="Media e de pulsiști pe seară, fără musafiri. „Maxim” e seara cea mai plină, cu musafiri cu tot."
+            capete={["Luna", "Seri", "Media", "Maxim", "%"]}
+            randuri={f.puls.luni.map((l) => [
+              l.nume,
+              l.seri,
+              cuVirgula(l.pulsistiPeSeara),
+              l.celMaiMult ?? "-",
+              pr(l.procent),
+            ])}
+          />
+          <Tabel
+            titlu={`Serile anului (${f.puls.seri.length})`}
+            capete={["Seara", "Pulsiști", "Musafiri", "%"]}
+            randuri={f.puls.seri.map((z) => [
+              z.titlu ? `${dataNumerica(z.data)} · ${z.titlu}` : dataNumerica(z.data),
+              z.pulsisti,
+              z.musafiri,
+              pr(z.procent),
+            ])}
+          />
+        </>
+      ) : (
+        <Tabel
+          titlu="Pe luni"
+          capete={["Luna", "Întâlniri", "Media", "%"]}
+          randuri={s.peLuni.map((l) => [
+            l.nume,
+            l.intalniri,
+            l.prezentiInMedie ?? "-",
+            pr(l.procent),
+          ])}
+        />
+      )}
+
       <Tabel
         titlu="Grupele anului"
-        capete={["Grupa", "Lideri", "Întâlniri", "Membri", "%"]}
+        capete={["Grupa", "Lideri", f.puls ? "Foi de prezență" : "Întâlniri", "Membri", "%"]}
         randuri={s.peGrupe.map((g) => [
           g.nume,
           f.grupe.find((x) => x.id === g.grupaId)?.lideri.join(", ") || "-",
@@ -59,12 +105,6 @@ export default async function PaginaAnArhivat({
           g.membri,
           pr(g.procent),
         ])}
-      />
-
-      <Tabel
-        titlu="Pe luni"
-        capete={["Luna", "Întâlniri", "Media", "%"]}
-        randuri={s.peLuni.map((l) => [l.nume, l.intalniri, l.prezentiInMedie ?? "-", pr(l.procent)])}
       />
 
       <Tabel
@@ -125,59 +165,5 @@ export default async function PaginaAnArhivat({
         </ul>
       </section>
     </div>
-  );
-}
-
-function Caseta({ valoare, eticheta }: { valoare: string; eticheta: string }) {
-  return (
-    <div>
-      <div className="cifra text-2xl">{valoare}</div>
-      <div className="text-xs text-cenusiu">{eticheta}</div>
-    </div>
-  );
-}
-
-/** Tabel simplu, derulabil pe orizontală pe telefon. */
-function Tabel({
-  titlu,
-  capete,
-  randuri,
-}: {
-  titlu: string;
-  capete: string[];
-  randuri: (string | number)[][];
-}) {
-  if (randuri.length === 0) return null;
-  return (
-    <section className="card p-4">
-      <h2 className="mb-3 titlu-sectiune">{titlu}</h2>
-      <div className="-mx-4 overflow-x-auto px-4">
-        <table className="w-full min-w-max text-sm">
-          <thead>
-            <tr className="border-b border-linie text-left text-xs text-cenusiu">
-              {capete.map((c, i) => (
-                <th key={c} className={`py-2 font-medium ${i === 0 ? "pr-3" : "px-3 text-right"}`}>
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {randuri.map((r, index) => (
-              <tr key={index} className="border-b border-linie last:border-0">
-                {r.map((celula, i) => (
-                  <td
-                    key={i}
-                    className={`py-2 ${i === 0 ? "pr-3 font-medium" : "px-3 text-right tabular-nums"}`}
-                  >
-                    {celula}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }

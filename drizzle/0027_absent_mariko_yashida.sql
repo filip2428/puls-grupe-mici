@@ -1,0 +1,1 @@
+ALTER TABLE `formulare` ADD `mesaj_inchis` text;

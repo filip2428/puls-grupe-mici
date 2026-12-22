@@ -121,6 +121,7 @@ export default async function PaginaFormular({
           intrebari,
           descriere: f.descriere ?? "",
           mesajFinal: f.mesajFinal ?? "",
+          mesajInchis: f.mesajInchis ?? "",
           butonText: f.butonText ?? "",
           butonLink: f.butonLink ?? "",
         })}

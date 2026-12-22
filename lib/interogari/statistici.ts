@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
@@ -10,7 +10,6 @@ import {
   prezente,
   type StarePrezenta,
 } from "@/lib/db/schema";
-import { adaugaZile, dataAzi } from "@/lib/util/date";
 
 /** Câte absențe la rând înseamnă „ar trebui căutat”. */
 export const PRAG_ALERTA = 2;
@@ -265,66 +264,4 @@ export async function rezumatGrupe(optiuni?: {
   return rezultat.sort(
     (a, b) => Number(b.activa) - Number(a.activa) || a.nume.localeCompare(b.nume, "ro"),
   );
-}
-
-export type PrezentaSaptamana = {
-  data: string;
-  prezenti: number;
-  total: number;
-};
-
-/** Evoluția prezenței pe toată lucrarea, în ultimele săptămâni. */
-export async function evolutiePrezenta(
-  saptamani = 12,
-): Promise<PrezentaSaptamana[]> {
-  const deLa = adaugaZile(dataAzi(), -saptamani * 7);
-
-  const lista = await db
-    .select({ id: intalniri.id, data: intalniri.data })
-    .from(intalniri)
-    .where(gte(intalniri.data, deLa))
-    .orderBy(asc(intalniri.data));
-
-  if (lista.length === 0) return [];
-
-  const stari = await db
-    .select({ intalnireId: prezente.intalnireId, stare: prezente.stare })
-    .from(prezente)
-    .where(
-      inArray(
-        prezente.intalnireId,
-        lista.map((i) => i.id),
-      ),
-    );
-
-  const peIntalnire = new Map<number, { prezenti: number; total: number }>();
-  for (const i of lista) peIntalnire.set(i.id, { prezenti: 0, total: 0 });
-  for (const s of stari) {
-    const n = peIntalnire.get(s.intalnireId);
-    if (!n) continue;
-    n.total++;
-    if (s.stare === "prezent") n.prezenti++;
-  }
-
-  const peSaptamana = new Map<string, { prezenti: number; total: number }>();
-  for (const i of lista) {
-    const n = peIntalnire.get(i.id)!;
-    const cheie = inceputSaptamanii(i.data);
-    const acumulat = peSaptamana.get(cheie) ?? { prezenti: 0, total: 0 };
-    acumulat.prezenti += n.prezenti;
-    acumulat.total += n.total;
-    peSaptamana.set(cheie, acumulat);
-  }
-
-  return [...peSaptamana.entries()]
-    .map(([data, n]) => ({ data, ...n }))
-    .sort((a, b) => a.data.localeCompare(b.data));
-}
-
-/** Lunea săptămânii din care face parte data. */
-function inceputSaptamanii(data: string): string {
-  const [an, luna, zi] = data.split("-").map(Number);
-  const d = new Date(Date.UTC(an, luna - 1, zi));
-  const ziSapt = (d.getUTCDay() + 6) % 7; // 0 = luni
-  return adaugaZile(data, -ziSapt);
 }

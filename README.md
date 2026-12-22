@@ -18,7 +18,8 @@ Coordonatorii văd toată lucrarea într-un singur loc.
 - vede doar grupele lui;
 - face prezența în câteva atingeri: **Prezent / Anunțat / Absent**, plus butonul „Toți prezenți".
   Fiecare atingere se salvează singură; „Gata" apare când nu mai e nimeni
-  nemarcat și confirmă pe tot ecranul că prezența e făcută;
+  nemarcat și confirmă pe tot ecranul că prezența e făcută. Dacă iese cu
+  prezența pe jumătate, aplicația îl întreabă întâi;
 - adaugă pe loc un **musafir** care a venit prima dată, fără să piardă ce a bifat;
 - scrie subiectul întâlnirii și o notă despre cum a fost;
 - vede cine a lipsit de mai multe ori la rând („de căutat") și îl poate suna direct;
@@ -259,13 +260,22 @@ Pagina *Statistici* răspunde la întrebarea de la sfârșit de an: **cum a mers
 lucrarea?** Alegi o perioadă - implicit anul bisericesc, 1 septembrie - 30 iunie,
 dar datele se schimbă cum vrei - și, dacă vrei, o singură grupă.
 
-Ies șapte feluri de a privi aceleași seri:
+Întâi vine **Puls ca întreg**, socotit pe **seri**, nu pe foi de prezență: o
+vineri cu 13 grupe e o singură seară, cu toți oamenii ei la un loc. De aici ies
+câte seri s-au ținut, câți pulsiști vin în medie la o seară, graficul fiecărei
+seri și cum a mers lună cu lună.
 
-- **rezumatul**: câte întâlniri s-au ținut, prezența medie, câți vin în medie
-  la o seară, câți pulsiști au fost pe foaie;
+O zi e seară Puls dacă e în calendar cu grupe mici, dacă au făcut prezența cel
+puțin două grupe sau dacă a fost o întâlnire cu toți. Ieșirea unei singure grupe
+nu intră în medie; e listată separat, ca să se vadă și o prezență trecută din
+greșeală la altă zi. Un om prezent și la grupă, și la întâlnirea cu toți din
+aceeași zi se numără o dată. Când n-au completat toate grupele, seara o spune:
+altfel cifra ar părea mai mică decât a fost.
+
+Mai jos, aceleași seri privite altfel:
+
 - **ce s-a mai întâmplat**: musafiri care au trecut pragul, pulsiști noi,
   primiți în grupă, slujiri programate, câți au slujit;
-- **pe grupe**: care grupă s-a strâns cel mai des și care ține oamenii;
 - **pe biserici**: de unde vin și cât de statornic vin - aici se vede dacă cei
   din afara bisericii rămân sau doar trec;
 - **pe denominațiuni**: din ce lume bisericească vin cei care nu sunt de la noi
@@ -273,10 +283,11 @@ Ies șapte feluri de a privi aceleași seri:
 - **pe botez**: câți au făcut pasul, câți nu încă, câți n-au fost întrebați -
   și cât de des vin unii și alții; la „ce s-a mai întâmplat" e și numărul
   botezurilor din perioadă;
-- **pe luni**: unde a urcat și unde a căzut prezența;
 - **pe clase**: ce vârste ține lucrarea și pe care le pierde;
 - **cât de statornic vin**: câți sunt peste 90%, câți sub 50%, plus lista celor
-  de căutat și lista celor care n-au lipsit deloc.
+  de căutat și lista celor care n-au lipsit deloc;
+- **pe grupe mici**, la urmă: care grupă s-a strâns cel mai des și care ține
+  oamenii.
 
 O regulă ține peste tot, aceeași ca în restul aplicației: **procentele se
 socotesc doar pe membri.** Musafirii n-au promis nimănui nimic, iar dacă i-am
@@ -328,12 +339,26 @@ mici, turcoaz - toți împreună, maro - doar liderii, inel gol - o slujire.
 Night, feedback, orice altă întrebare. Se completează de pe un link, fără cont,
 iar răspunsurile vin direct în aplicație.
 
-**Cum faci unul.** Pornești de la un model (*Înscriere la eveniment*, *Feedback*
-sau gol) ori din calendar, de la întâlnirea pentru care e. În editor schimbi
+**Cum faci unul.** Pornești de la un model (*Game Night*, *Seară cu părinții*,
+*Altă înscriere*, *Cum e la Puls*, *Feedback după o seară* sau gol) ori din
+calendar, de la întâlnirea pentru care e - atunci ziua, ora și locul se scriu
+singure. Ce nu se știe rămâne în paranteze drepte, iar formularul nu se deschide
+până nu le completezi. În editor schimbi
 titlul, descrierea, poza, întrebările și ordinea lor; se salvează singur. *Vezi
 cum arată* îl deschide exact cum îl vor vedea ei, fără să trimită nimic. Cât e
 ciornă, linkul nu merge pentru nimeni; după *Deschide formularul* îl copiezi sau
 îl trimiți pe WhatsApp. Pentru al doilea Game Night: *Fă unul la fel*.
+
+**Secțiuni.** Ca la Google, un formular lung se împarte pe pagini, cu *Înainte* și
+*Înapoi*, iar un răspuns poate duce la altă secțiune („Nu sunt încă într-un grup
+mic" → telefonul unui părinte). Se sare doar înainte. Întrebările de pe paginile
+prin care omul n-a trecut nu i se cer și nu se salvează.
+
+**Variante care se termină.** La „Ce categorie de mâncare aduceți?" fiecare
+variantă poate avea un număr de locuri; când se umple, nu mai poate fi aleasă.
+
+**Fără nume.** Întrebarea *Grupa mică, fără nume* întreabă doar din ce grupă ești,
+pentru păreri sincere. Atunci „o singură dată" merge după telefon.
 
 **Cine a răspuns.** La întrebarea *Cine ești* omul își alege întâi grupa mică,
 apoi numele din listă. Așa răspunsul e legat de fișa lui, fără potrivit nume de
@@ -342,7 +367,8 @@ coordonator îl leagă de fișă, îi face *fișă de musafir* sau îl lasă doa
 Aplicația propune o fișă când numele seamănă, dar nu hotărăște singură.
 
 **Musafirii.** Cei cu fișă și grupă sunt pe lista grupei, ca toți ceilalți. Cine
-vine prima dată apasă *Sunt musafir sau nu am grupă mică* și își scrie numele.
+vine prima dată alege *Nu sunt încă într-un grup mic* și își scrie numele; dacă
+vrei, i se cere și telefonul unui părinte.
 Prietenul adus de un pulsist se trece la însoțitori, iar din răspuns îi poți face
 și lui fișă. Fișele astea ajung la *Nerepartizați*, ca ale musafirilor de la ușă.
 
@@ -357,8 +383,9 @@ modifica de pe telefonul de pe care a plecat. De pe alt telefon nu, dar îi poț
 șterge răspunsul și îl trimite din nou.
 
 **Ce se vede public.** Pagina formularului e singura care merge fără cod. Pe ea
-apar numele grupelor și, după ce alegi una, prenumele și inițiala celor din ea -
-nimic altceva de pe fișe. Linkul nu se poate ghici, dar oricine îl primește îl
+apar numele grupelor și, după ce alegi una, numele întregi ale celor din ea (două
+persoane cu nume asemănătoare trebuie să se poată deosebi) - nimic altceva de pe
+fișe. După ce formularul se închide, listele nu se mai dau. Linkul nu se poate ghici, dar oricine îl primește îl
 poate deschide: trimite-l pe grupurile voastre, nu pe pagini publice. De pe
 pagina asta nu se scrie nimic pe fișele pulsiștilor.
 

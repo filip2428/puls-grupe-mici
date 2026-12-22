@@ -5,6 +5,7 @@ import { anArhivat } from "@/lib/arhiva";
 import { ceruteAdmin } from "@/lib/auth/sesiune";
 import { ETICHETE_STARE } from "@/lib/citire";
 import { TON, adaugaFoaie, adaugaFoaieDespre } from "@/lib/excel";
+import { adaugaFoilePuls } from "@/lib/excel-puls";
 import { dataNumerica, momentLizibil } from "@/lib/util/date";
 import { etichetaClasa } from "@/lib/util/etichete";
 
@@ -23,13 +24,16 @@ export async function GET(
   const registru = new ExcelJS.Workbook();
   registru.creator = "Puls · Grupe mici";
 
+  // Lipsesc la anii arhivați înainte de cifrele pe seri.
+  if (f.puls) adaugaFoilePuls(registru, f.puls);
+
   adaugaFoaie(registru, {
     nume: "Grupe",
     inghetate: 1,
     coloane: [
       { antet: "Grupa", cheie: "nume", latime: 22 },
       { antet: "Lideri", cheie: "lideri", latime: 30, rupeTextul: true },
-      { antet: "Întâlniri", cheie: "intalniri", latime: 10 },
+      { antet: "Foi de prezență", cheie: "intalniri", latime: 11 },
       { antet: "Membri", cheie: "membri", latime: 10 },
       { antet: "Musafiri", cheie: "musafiri", latime: 10 },
       { antet: "Media prezenți", cheie: "medie", latime: 14 },
@@ -82,11 +86,11 @@ export async function GET(
   });
 
   adaugaFoaie(registru, {
-    nume: "Pe luni",
+    nume: "Grupe mici · luni",
     coloane: [
       { antet: "Luna", cheie: "nume", latime: 18 },
-      { antet: "Întâlniri", cheie: "intalniri", latime: 10 },
-      { antet: "Media prezenți", cheie: "medie", latime: 14 },
+      { antet: "Foi de prezență", cheie: "intalniri", latime: 11 },
+      { antet: "Media pe o foaie", cheie: "medie", latime: 14 },
       { antet: "% prezență", cheie: "procent", latime: 12, format: "procent", ton: TON.procent },
     ],
     randuri: s.peLuni.map((l) => ({
@@ -113,7 +117,16 @@ export async function GET(
     detalii: [
       { eticheta: "Perioada", valoare: `${dataNumerica(f.deLa)} - ${dataNumerica(f.panaLa)}` },
       { eticheta: "Arhivat", valoare: `${momentLizibil(an.creatLa)}${an.creatDe ? `, de ${an.creatDe}` : ""}` },
-      { eticheta: "Întâlniri", valoare: String(s.rezumat.intalniri) },
+      ...(f.puls
+        ? [
+            { eticheta: "Seri Puls", valoare: String(f.puls.rezumat.seri) },
+            {
+              eticheta: "Pulsiști pe seară, în medie",
+              valoare: f.puls.rezumat.pulsistiPeSeara?.toLocaleString("ro-RO") ?? "-",
+            },
+          ]
+        : []),
+      { eticheta: "Foi de prezență", valoare: String(s.rezumat.intalniri) },
       { eticheta: "Prezență medie", valoare: s.rezumat.procent !== null ? `${s.rezumat.procent}%` : "-" },
       { eticheta: "Pulsiști", valoare: String(s.rezumat.membri) },
       { eticheta: "Musafiri", valoare: String(s.rezumat.musafiri) },

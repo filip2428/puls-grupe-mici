@@ -12,21 +12,29 @@ import { MODELE, type Model } from "@/lib/formulare/modele";
 
 /** Modelele de la care pornești un formular nou. */
 export function FormularNou({ evenimentId }: { evenimentId: number | null }) {
+  const [ales, setAles] = useState<Model | null>(null);
   const [seFace, startFacere] = useTransition();
   return (
-    <ul className="grid gap-2 sm:grid-cols-3">
-      {MODELE.map((m: { cheie: Model; nume: string; explicatie: string }) => (
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {MODELE.map((m) => (
         <li key={m.cheie}>
           <button
             type="button"
             disabled={seFace}
-            className="flex h-full min-h-14 w-full items-center gap-3 rounded-xl border border-linie-tare p-3 text-left disabled:opacity-50"
-            onClick={() => startFacere(() => creeazaFormular(m.cheie, evenimentId))}
+            className={`flex h-full min-h-16 w-full items-center gap-3 rounded-xl border border-linie-tare px-3.5 py-3 text-left hover:bg-(--atingere) disabled:opacity-50 ${
+              m.cheie === "gol" ? "border-dashed" : ""
+            }`}
+            onClick={() => {
+              setAles(m.cheie);
+              startFacere(() => creeazaFormular(m.cheie, evenimentId));
+            }}
           >
             <Icoana nume="plus" marime={22} className="shrink-0 text-portocaliu" />
             <span className="min-w-0">
               <span className="block font-bold">{m.nume}</span>
-              <span className="block text-sm text-cenusiu">{m.explicatie}</span>
+              <span className="block text-sm text-cenusiu">
+                {seFace && ales === m.cheie ? "Se face..." : m.explicatie}
+              </span>
             </span>
           </button>
         </li>

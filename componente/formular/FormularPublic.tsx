@@ -7,15 +7,32 @@ import { trimiteRaspunsul } from "@/app/f/[cod]/actions";
 import logo from "@/componente/brand/logo.svg";
 import { CampIntrebare } from "@/componente/formular/CampIntrebare";
 import { CineEsti, type OmAles } from "@/componente/formular/CineEsti";
+import { Steluta, TextFormular } from "@/componente/formular/TextFormular";
 import { Icoana } from "@/componente/Icoane";
+import { paginiRamase } from "@/lib/formulare/numarPagini";
+import {
+  cuGrupele,
+  drumul,
+  locuriPeVariante,
+  paginaUrmatoare,
+  paginileLui,
+  type LocuriPeVariante,
+} from "@/lib/formulare/pagini";
 import {
   LIMITE,
+  esteIntrebare,
   type InsotitorTrimis,
   type Intrebare,
   type RaspunsTrimis,
+  type Valoare,
   type Valori,
 } from "@/lib/formulare/tipuri";
-import { verificaRaspunsul, type Erori } from "@/lib/formulare/verificare";
+import {
+  valoriCurate,
+  verificaIntrebarile,
+  verificaRaspunsul,
+  type Erori,
+} from "@/lib/formulare/verificare";
 import type { GrupaPublica, RaspunsPropriu } from "@/lib/interogari/formulare";
 import { dataDinMoment, dataCuAn } from "@/lib/util/date";
 
@@ -27,8 +44,12 @@ export type FormularDeCompletat = {
   imagineId: string | null;
   intrebari: Intrebare[];
   mesajFinal: string;
+  /** Ce citește cine ajunge după închidere; gol = textul obișnuit. */
+  mesajInchis: string;
   butonText: string;
   butonLink: string;
+  /** Câte locuri mai sunt la variantele cu limită. Lipsă în previzualizare. */
+  ramase?: LocuriPeVariante;
 };
 
 type Schita = { persoane: OmAles[]; insotitori: InsotitorTrimis[]; valori: Valori };
@@ -41,6 +62,12 @@ type Ecran =
   | { la: "trimis"; nume: string[] }
   /** S-a trimis deja de pe telefonul ăsta. */
   | { la: "dinainte" };
+
+/** Scoate variantele care s-au completat, ca omul să aleagă alta. */
+function faraPline(v: Valoare | undefined, ramase: Record<string, number>): Valoare {
+  if (Array.isArray(v)) return v.filter((x) => ramase[x] !== 0);
+  return typeof v === "string" && ramase[v] !== 0 ? v : null;
+}
 
 /**
  * Formularul, așa cum îl vede cine primește linkul. E făcut ca un afiș al
@@ -76,21 +103,77 @@ export function FormularPublic({
   const [eroare, setEroare] = useState<string | null>(null);
   const [seTrimite, startTrimitere] = useTransition();
   const [capcana, setCapcana] = useState("");
+  /** Paginile prin care a trecut, cu cea de acum la coadă; „Înapoi" merge pe ele. */
+  const [trecute, setTrecute] = useState<number[]>([0]);
+  const [ramaseNoi, setRamaseNoi] = useState<LocuriPeVariante | undefined>();
+  /** Unde se duce ecranul: la o întrebare greșită sau (null) la titlu. */
+  const [mutare, setMutare] = useState<{ intrebare: string | null } | null>(null);
+  const mutatLa = useRef(-Infinity);
   const sus = useRef<HTMLDivElement>(null);
-  const ecranVazut = useRef(ecran);
 
-  // La schimbarea ecranului, pagina o ia de sus.
+  // Abia după ce s-a desenat: întrebarea poate fi pe o pagină care tocmai s-a deschis.
   useEffect(() => {
-    if (ecranVazut.current === ecran) return;
-    ecranVazut.current = ecran;
-    sus.current?.scrollIntoView({ block: "start" });
-    sus.current?.querySelector<HTMLElement>("[data-titlu-ecran]")?.focus({
-      preventScroll: true,
-    });
-  }, [ecran]);
+    if (!mutare) return;
+    if (mutare.intrebare === null) {
+      sus.current?.scrollIntoView({ block: "start" });
+      sus.current
+        ?.querySelector<HTMLElement>("[data-titlu-ecran]")
+        ?.focus({ preventScroll: true });
+      return;
+    }
+    const loc = document.getElementById(`intrebare-${mutare.intrebare}`);
+    const faraMiscare = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    loc?.scrollIntoView({ block: "start", behavior: faraMiscare ? "auto" : "smooth" });
+    const camp =
+      loc?.querySelector<HTMLElement>(
+        ":is(input, select, textarea)[aria-invalid='true']:enabled",
+      ) ?? loc?.querySelector<HTMLElement>(":is(input, select, textarea, button):enabled");
+    camp?.focus({ preventScroll: true });
+  }, [mutare]);
 
   const areCine = f.intrebari.some((i) => i.tip === "cine");
   const plin = locuriRamase === 0;
+  const seCompleteaza =
+    ecran.la === "completare" && (ecran.raspunsId !== null || (!inchis && !plin));
+
+  const intrebari = cuGrupele(f.intrebari, grupe);
+  const pagini = paginileLui(intrebari);
+  const nr = Math.min(trecute[trecute.length - 1], pagini.length - 1);
+  const pagina = pagini[nr];
+  const curate = valoriCurate(intrebari, schita.valori);
+  const urmatoarea = paginaUrmatoare(pagini, nr, curate);
+  const maiSunt = paginiRamase(pagini, nr, curate);
+  const totalPagini = trecute.length + maiSunt.maxim;
+
+  /*
+    Locurile rămase, socotite pentru cel de aici: varianta pe care o are deja
+    într-un răspuns trimis e a lui, deci pentru el mai e un loc.
+  */
+  const alMeu =
+    ecran.la === "completare" && ecran.raspunsId !== null
+      ? aleMele.find((r) => r.id === ecran.raspunsId)?.valori
+      : undefined;
+  function pentruMine(
+    ramase: LocuriPeVariante,
+    intrebareId: string,
+  ): Record<string, number> | undefined {
+    const ale = ramase[intrebareId];
+    const luat = alMeu?.[intrebareId];
+    if (!ale || luat === undefined) return ale;
+    const luate = Array.isArray(luat) ? luat : [luat];
+    return Object.fromEntries(
+      Object.entries(ale).map(([v, cate]) => [v, luate.includes(v) ? cate + 1 : cate]),
+    );
+  }
+  const ramase = ramaseNoi ?? f.ramase ?? locuriPeVariante(intrebari, []);
+
+  function arataEcranul(nou: Ecran) {
+    setEcran(nou);
+    setTrecute([0]);
+    setErori({});
+    setEroare(null);
+    setMutare({ intrebare: null });
+  }
 
   function incepe(raspuns: RaspunsPropriu | null) {
     setSchita(
@@ -102,9 +185,7 @@ export function FormularPublic({
           }
         : GOL,
     );
-    setErori({});
-    setEroare(null);
-    setEcran({ la: "completare", raspunsId: raspuns?.id ?? null });
+    arataEcranul({ la: "completare", raspunsId: raspuns?.id ?? null });
   }
 
   function schimba(peste: Partial<Schita>, intrebareId: string) {
@@ -118,15 +199,52 @@ export function FormularPublic({
     }
   }
 
-  function arataErorile(gasite: Erori) {
+  /** Duce la prima greșeală, și dacă e pe altă pagină. */
+  function arataErorile(gasite: Erori, valori: Valori) {
+    const drum = drumul(intrebari, valori);
+    const cu = drum.findIndex((p) => p.intrebari.some((i) => gasite[i.id]));
+    if (cu === -1) {
+      // Serverul cere ceva ce pagina asta nu are: s-a modificat formularul.
+      setEroare("Formularul s-a schimbat între timp. Reîncarcă pagina și completează-l din nou.");
+      return;
+    }
     setErori(gasite);
-    const prima = f.intrebari.find((i) => gasite[i.id]);
-    if (!prima) return;
-    const loc = document.getElementById(`intrebare-${prima.id}`);
-    loc?.scrollIntoView({ block: "start", behavior: "smooth" });
-    loc
-      ?.querySelector<HTMLElement>("input, select, textarea, button")
-      ?.focus({ preventScroll: true });
+    setTrecute(drum.slice(0, cu + 1).map((p) => pagini.findIndex((x) => x.id === p.id)));
+    setMutare({ intrebare: drum[cu].intrebari.find((i) => gasite[i.id])?.id ?? null });
+  }
+
+  const trimis = (): RaspunsTrimis => ({
+    persoane: schita.persoane.map((p) =>
+      p.fel === "pulsist"
+        ? { fel: "pulsist", membruId: p.membruId }
+        : { fel: "nou", nume: p.nume, clasa: p.clasa, telefon: p.telefon },
+    ),
+    insotitori: schita.insotitori,
+    valori: schita.valori,
+  });
+
+  function inainte(catre: number, candva: number) {
+    const { erori: gasite } = verificaIntrebarile(pagina.intrebari, trimis());
+    if (Object.keys(gasite).length > 0) {
+      setEroare("Mai e ceva de completat, vezi mai sus.");
+      setErori(gasite);
+      setMutare({
+        intrebare: pagina.intrebari.find((i) => gasite[i.id])?.id ?? null,
+      });
+      return;
+    }
+    setErori({});
+    setEroare(null);
+    mutatLa.current = candva;
+    setTrecute([...trecute, catre]);
+    setMutare({ intrebare: null });
+  }
+
+  function inapoi() {
+    setErori({});
+    setEroare(null);
+    setTrecute(trecute.slice(0, -1));
+    setMutare({ intrebare: null });
   }
 
   function trimite() {
@@ -134,41 +252,42 @@ export function FormularPublic({
     const { raspunsId } = ecran;
     setEroare(null);
 
-    const trimis: RaspunsTrimis = {
-      persoane: schita.persoane.map((p) =>
-        p.fel === "pulsist"
-          ? { fel: "pulsist", membruId: p.membruId }
-          : { fel: "nou", nume: p.nume, clasa: p.clasa, telefon: p.telefon },
-      ),
-      insotitori: schita.insotitori,
-      valori: schita.valori,
-    };
-    const verificat = verificaRaspunsul(f.intrebari, trimis);
+    const verificat = verificaRaspunsul(intrebari, trimis());
     if (Object.keys(verificat.erori).length > 0) {
       setEroare("Mai e ceva de completat, vezi mai sus.");
-      arataErorile(verificat.erori);
+      arataErorile(verificat.erori, curate);
       return;
     }
 
     const nume = [
-      ...schita.persoane.map((p) => p.nume),
-      ...schita.insotitori.map((p) => p.nume),
+      // Pe o pagină sărită nu s-a ales nimeni, orice ar fi rămas în ea.
+      ...(verificat.curat.persoane.length > 0 ? schita.persoane : []).map((p) => p.nume),
+      ...verificat.curat.insotitori.map((p) => p.nume),
     ];
     if (previzualizare) {
-      setEcran({ la: "trimis", nume });
+      arataEcranul({ la: "trimis", nume });
       return;
     }
 
     startTrimitere(async () => {
       try {
         const r = await trimiteRaspunsul(f.cod, raspunsId, verificat.curat, capcana);
+        if (r.ramase) setRamaseNoi(r.ramase);
         if (r.reusit) {
           setAleMele(r.aleMele);
-          setEcran({ la: "trimis", nume });
+          arataEcranul({ la: "trimis", nume });
           return;
         }
         setEroare(r.eroare);
-        if (r.erori) arataErorile(r.erori);
+        if (!r.erori) return;
+
+        let valori = schita.valori;
+        for (const id of Object.keys(r.erori)) {
+          const libere = r.ramase && pentruMine(r.ramase, id);
+          if (libere) valori = { ...valori, [id]: faraPline(valori[id], libere) };
+        }
+        setSchita((s) => ({ ...s, valori }));
+        arataErorile(r.erori, valoriCurate(intrebari, valori));
       } catch {
         setEroare("N-a plecat. Verifică netul și apasă din nou pe Trimite.");
       }
@@ -198,9 +317,7 @@ export function FormularPublic({
             >
               Trimis!
             </h1>
-            {f.mesajFinal && (
-              <p className="mt-3 text-lg whitespace-pre-line">{f.mesajFinal}</p>
-            )}
+            {f.mesajFinal && <TextFormular text={f.mesajFinal} className="mt-3 text-lg" />}
             {ecran.nume.length > 0 && (
               <p className="mt-3">
                 Pe listă: <strong>{ecran.nume.join(", ")}</strong>.
@@ -222,8 +339,8 @@ export function FormularPublic({
                 className="link decoration-maro"
                 onClick={() =>
                   previzualizare
-                    ? setEcran({ la: "completare", raspunsId: null })
-                    : setEcran({ la: "dinainte" })
+                    ? arataEcranul({ la: "completare", raspunsId: null })
+                    : arataEcranul({ la: "dinainte" })
                 }
               >
                 Modifică răspunsul
@@ -241,37 +358,71 @@ export function FormularPublic({
           </section>
         ) : (
           <>
-            <header className="pt-7 pb-6">
-              <h1
-                data-titlu-ecran
-                tabIndex={-1}
-                className="font-titlu text-[2.375rem] leading-[1.08] text-balance [overflow-wrap:anywhere] outline-none"
-              >
-                {f.titlu || "Fără titlu"}
-              </h1>
-              {f.imagineId && (
-                <Image
-                  src={`/api/formulare/imagine/${f.imagineId}`}
-                  alt=""
-                  width={1200}
-                  height={675}
-                  unoptimized
-                  className="mt-5 h-auto w-full rounded-2xl"
+            {nr > 0 && seCompleteaza ? (
+              <header className="pt-7 pb-5">
+                {pagina.titlu && (
+                  <p className="font-bold [overflow-wrap:anywhere]">{f.titlu}</p>
+                )}
+                <Progres
+                  pagina={trecute.length}
+                  total={totalPagini}
+                  sigur={maiSunt.minim === maiSunt.maxim}
                 />
-              )}
-              {f.descriere && (
-                <p className="mt-4 text-[1.0625rem] leading-relaxed whitespace-pre-line">
-                  {f.descriere}
-                </p>
-              )}
-              {!inchis && locuriRamase !== null && locuriRamase > 0 && (
-                <p className="mt-4 font-bold">
-                  {locuriRamase === 1
-                    ? "A mai rămas un singur loc."
-                    : `Mai sunt ${locuriRamase} locuri.`}
-                </p>
-              )}
-            </header>
+                <h1
+                  data-titlu-ecran
+                  tabIndex={-1}
+                  className="mt-5 font-titlu text-[1.75rem] leading-[1.15] text-balance [overflow-wrap:anywhere] outline-none"
+                >
+                  {pagina.titlu || f.titlu || "Fără titlu"}
+                </h1>
+                {pagina.descriere && (
+                  <TextFormular
+                    text={pagina.descriere}
+                    className="mt-3 text-[1.0625rem] leading-relaxed"
+                  />
+                )}
+              </header>
+            ) : (
+              <header className="pt-7 pb-6">
+                <h1
+                  data-titlu-ecran
+                  tabIndex={-1}
+                  className="font-titlu text-[2.375rem] leading-[1.08] text-balance [overflow-wrap:anywhere] outline-none"
+                >
+                  {f.titlu || "Fără titlu"}
+                </h1>
+                {f.imagineId && (
+                  <Image
+                    src={`/api/formulare/imagine/${f.imagineId}`}
+                    alt=""
+                    width={1200}
+                    height={675}
+                    unoptimized
+                    className="mt-5 h-auto w-full rounded-2xl"
+                  />
+                )}
+                {f.descriere && (
+                  <TextFormular
+                    text={f.descriere}
+                    className="mt-4 text-[1.0625rem] leading-relaxed"
+                  />
+                )}
+                {!inchis && locuriRamase !== null && locuriRamase > 0 && (
+                  <p className="mt-4 font-bold">
+                    {locuriRamase === 1
+                      ? "A mai rămas un singur loc."
+                      : `Mai sunt ${locuriRamase} locuri.`}
+                  </p>
+                )}
+                {seCompleteaza && pagini.length > 1 && (
+                  <Progres
+                    pagina={1}
+                    total={totalPagini}
+                    sigur={maiSunt.minim === maiSunt.maxim}
+                  />
+                )}
+              </header>
+            )}
 
             {ecran.la === "dinainte" && (
               <section className="card bg-hartie p-5">
@@ -305,25 +456,32 @@ export function FormularPublic({
                   </button>
                 )}
                 {inchis && (
-                  <p className="mt-2 text-sm">
-                    Formularul s-a închis, deci nu se mai poate modifica. Dacă
-                    s-a schimbat ceva, scrie-i liderului tău.
-                  </p>
+                  <div className="mt-2 text-sm">
+                    <p>
+                      Formularul s-a închis, deci nu se mai poate modifica.
+                      {!f.mesajInchis && " Dacă s-a schimbat ceva, scrie-i liderului tău."}
+                    </p>
+                    {f.mesajInchis && <TextFormular text={f.mesajInchis} className="mt-2" />}
+                  </div>
                 )}
               </section>
             )}
 
-            {ecran.la === "completare" && ecran.raspunsId === null && (inchis || plin) ? (
+            {ecran.la === "completare" && !seCompleteaza ? (
               <section className="card bg-hartie p-5">
                 <h2 className="titlu-sectiune">
                   {inchis ? "Formularul s-a închis" : "S-au ocupat toate locurile"}
                 </h2>
-                <p className="mt-1">
-                  {inchis
-                    ? "Nu mai primim răspunsuri aici."
-                    : "Nu mai avem loc pentru alte înscrieri."}{" "}
-                  Pentru orice întrebare, scrie-i liderului tău.
-                </p>
+                {inchis && f.mesajInchis ? (
+                  <TextFormular text={f.mesajInchis} className="mt-1" />
+                ) : (
+                  <p className="mt-1">
+                    {inchis
+                      ? "Nu mai primim răspunsuri aici."
+                      : "Nu mai avem loc pentru alte înscrieri."}{" "}
+                    Pentru orice întrebare, scrie-i liderului tău.
+                  </p>
+                )}
               </section>
             ) : (
               ecran.la === "completare" && (
@@ -332,17 +490,28 @@ export function FormularPublic({
                   className="flex flex-col gap-3"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    trimite();
+                    // A doua apăsare dintr-una dublă pe „Înainte" ar cădea pe „Trimite".
+                    if (seTrimite || e.timeStamp - mutatLa.current < 500) return;
+                    if (urmatoarea === null) trimite();
+                    else inainte(urmatoarea, e.timeStamp);
                   }}
                 >
-                  {f.intrebari.map((i) =>
-                    i.tip === "sectiune" ? (
+                  {pagina.intrebari.some((i) => esteIntrebare(i.tip) && i.obligatorie) && (
+                    <p className="px-1 text-sm">
+                      <span aria-hidden className="font-bold text-red-800">
+                        *{" "}
+                      </span>
+                      întrebare obligatorie
+                    </p>
+                  )}
+                  {pagina.intrebari.map((i) =>
+                    !esteIntrebare(i.tip) ? (
                       <div key={i.id} className="px-1 pt-5 pb-1">
                         {i.titlu && (
                           <h2 className="font-subtitlu text-xl font-bold">{i.titlu}</h2>
                         )}
                         {i.descriere && (
-                          <p className="mt-1 whitespace-pre-line">{i.descriere}</p>
+                          <TextFormular text={i.descriere} className="mt-1" />
                         )}
                       </div>
                     ) : (
@@ -358,24 +527,23 @@ export function FormularPublic({
                           className="titlu-sectiune [overflow-wrap:anywhere]"
                         >
                           {i.titlu || "Întrebare fără titlu"}
-                          {!i.obligatorie && (
-                            <span className="font-sans text-sm font-normal tracking-normal text-cenusiu">
-                              {" "}
-                              (opțional)
-                            </span>
-                          )}
+                          {i.obligatorie && <Steluta />}
                         </h2>
                         {i.descriere && (
-                          <p className="mt-0.5 text-sm whitespace-pre-line text-cenusiu">
-                            {i.descriere}
-                          </p>
+                          <TextFormular
+                            text={i.descriere}
+                            className="mt-0.5 text-sm text-cenusiu"
+                          />
                         )}
                         <div className="mt-3">
                           {i.tip === "cine" ? (
                             <CineEsti
                               cod={f.cod}
+                              idTitlu={`titlu-${i.id}`}
                               grupe={grupe}
                               maiMulti={i.maiMulti}
+                              obligatorie={i.obligatorie}
+                              telefonMusafir={i.telefonMusafir ?? false}
                               alesi={schita.persoane}
                               raspunsId={ecran.raspunsId}
                               idEroare={erori[i.id] ? `eroare-${i.id}` : undefined}
@@ -392,6 +560,7 @@ export function FormularPublic({
                               valoare={schita.valori[i.id]}
                               idTitlu={`titlu-${i.id}`}
                               idEroare={erori[i.id] ? `eroare-${i.id}` : undefined}
+                              ramase={pentruMine(ramase, i.id)}
                               onSchimba={(v) =>
                                 schimba(
                                   { valori: { ...schita.valori, [i.id]: v } },
@@ -432,22 +601,36 @@ export function FormularPublic({
                       {eroare}
                     </p>
                   )}
-                  <button
-                    type="submit"
-                    disabled={seTrimite}
-                    className="buton buton-principal mt-2 min-h-14 w-full text-lg"
-                  >
-                    {seTrimite
-                      ? "Se trimite..."
-                      : ecran.raspunsId !== null
-                        ? "Salvează modificările"
-                        : "Trimite"}
-                  </button>
+                  <div className="mt-2 flex gap-3">
+                    {trecute.length > 1 && (
+                      <button
+                        type="button"
+                        disabled={seTrimite}
+                        className="buton buton-secundar min-h-14"
+                        onClick={inapoi}
+                      >
+                        Înapoi
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={seTrimite}
+                      className="buton buton-principal min-h-14 min-w-0 flex-1 text-lg"
+                    >
+                      {urmatoarea !== null
+                        ? "Înainte"
+                        : seTrimite
+                          ? "Se trimite..."
+                          : ecran.raspunsId !== null
+                            ? "Salvează modificările"
+                            : "Trimite"}
+                    </button>
+                  </div>
                   {ecran.raspunsId !== null && (
                     <button
                       type="button"
                       className="link self-center decoration-maro"
-                      onClick={() => setEcran({ la: "dinainte" })}
+                      onClick={() => arataEcranul({ la: "dinainte" })}
                     >
                       Renunță
                     </button>
@@ -461,6 +644,31 @@ export function FormularPublic({
             </p>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** „Pagina 2 din 4", cu bara ei. Unde se poate sări, totalul e „cel mult". */
+function Progres({
+  pagina,
+  total,
+  sigur,
+}: {
+  pagina: number;
+  total: number;
+  sigur: boolean;
+}) {
+  return (
+    <div className="mt-4">
+      <p className="text-sm font-bold">
+        Pagina {pagina} din {sigur ? total : `cel mult ${total}`}
+      </p>
+      <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-hartie">
+        <div
+          className="h-full rounded-full bg-maro transition-[width] duration-200 motion-reduce:transition-none"
+          style={{ width: `${(pagina / total) * 100}%` }}
+        />
       </div>
     </div>
   );

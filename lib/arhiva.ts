@@ -16,6 +16,7 @@ import {
 } from "@/lib/db/schema";
 import { avansulPulsistilor, planulDeCitire, raportCitire } from "@/lib/interogari/citire";
 import { statisticiPerioada, type StatisticiPerioada } from "@/lib/interogari/perioada";
+import { statisticiPuls, type StatisticiPuls } from "@/lib/interogari/puls";
 import { cautaPulsisti } from "@/lib/interogari/pulsisti";
 import { adaugaZile, anulBisericesc, dataAzi } from "@/lib/util/date";
 
@@ -64,6 +65,8 @@ export type FotografieAn = {
   deLa: string;
   panaLa: string;
   statistici: StatisticiPerioada;
+  /** Cifrele pe seri. Lipsesc la anii arhivați înainte să le socotim. */
+  puls?: StatisticiPuls;
   citire: Omit<Awaited<ReturnType<typeof raportCitire>>, "portiuneaDeAzi">;
   grupe: { id: number; nume: string; lideri: string[]; pulsisti: number }[];
   pulsisti: PulsistArhivat[];
@@ -150,9 +153,10 @@ async function faFotografia(
   an: { nume: string; deLa: string; panaLa: string },
   schimbari: FotografieAn["schimbari"],
 ): Promise<FotografieAn> {
-  const [statistici, citireIntreaga, toti, pePrezente, plan, previzualizare] =
+  const [statistici, puls, citireIntreaga, toti, pePrezente, plan, previzualizare] =
     await Promise.all([
       statisticiPerioada({ deLa: an.deLa, panaLa: an.panaLa }),
+      statisticiPuls({ deLa: an.deLa, panaLa: an.panaLa }),
       raportCitire(),
       cautaPulsisti({ activi: "toti" }),
       prezenteInPerioada(an.deLa, an.panaLa),
@@ -173,6 +177,7 @@ async function faFotografia(
     versiune: 1,
     ...an,
     statistici,
+    puls,
     citire,
     grupe: previzualizare.grupe,
     pulsisti: pulsisti.map((p) => {
