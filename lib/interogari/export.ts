@@ -18,6 +18,7 @@ import {
   FARA_GRUPA,
   bisericaPeLarg,
   etichetaBotez,
+  etichetaParintiDivortati,
   etichetaClasa,
   etichetaSex,
 } from "@/lib/util/etichete";
@@ -102,6 +103,8 @@ export type RandPulsist = {
   parinte2Nume: string | null;
   parinte2Telefon: string | null;
   parinte2Email: string | null;
+  /** da / nu / gol (nu știm). */
+  parintiDivortati: string;
   activ: string;
   prezente: number;
   anuntate: number;
@@ -142,6 +145,7 @@ export async function randuriPulsisti(
       parinte2Nume: membri.parinte2Nume,
       parinte2Telefon: membri.parinte2Telefon,
       parinte2Email: membri.parinte2Email,
+      parintiDivortati: membri.parintiDivortati,
       activ: membri.activ,
       grupa: grupe.nume,
     })
@@ -224,6 +228,7 @@ export async function randuriPulsisti(
       parinte2Nume: m.parinte2Nume,
       parinte2Telefon: m.parinte2Telefon,
       parinte2Email: m.parinte2Email,
+      parintiDivortati: etichetaParintiDivortati(m.parintiDivortati),
       activ: m.activ ? "da" : "nu",
       prezente: t.prezente,
       anuntate: t.anuntate,

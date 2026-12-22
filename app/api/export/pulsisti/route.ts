@@ -21,6 +21,7 @@ import {
   bisericaPeLarg,
   etichetaBotez,
   etichetaClasa,
+  etichetaParintiDivortati,
   etichetaSex,
 } from "@/lib/util/etichete";
 
@@ -66,6 +67,7 @@ export async function GET(cerere: Request) {
     parinte2Nume: a.parinte2Nume,
     parinte2Telefon: a.parinte2Telefon,
     parinte2Email: a.parinte2Email,
+    parintiDivortati: etichetaParintiDivortati(a.parintiDivortati),
     activ: a.activ ? "da" : "nu",
     intalniri: a.intalniri,
     prezente: a.prezente,
@@ -112,6 +114,11 @@ export async function GET(cerere: Request) {
       { antet: "Părinte 2", cheie: "parinte2Nume", latime: 22 },
       { antet: "Telefon părinte 2", cheie: "parinte2Telefon", latime: 16 },
       { antet: "Email părinte 2", cheie: "parinte2Email", latime: 26 },
+      {
+        antet: "Părinți divorțați",
+        cheie: "parintiDivortati",
+        latime: 12,
+      },
       { antet: "Activ", cheie: "activ", latime: 8, ton: TON.activ },
       { antet: "Întâlniri", cheie: "intalniri", latime: 10 },
       { antet: "Prezențe", cheie: "prezente", latime: 10 },

@@ -69,6 +69,8 @@ export type DateMembru = {
   botez: Botez | null;
   botezatLa: string | null;
   acordImagine: boolean;
+  parintiDivortati: boolean | null;
+  parintiDetalii: string | null;
   parinte1Nume: string | null;
   parinte1Telefon: string | null;
   parinte1Email: string | null;
@@ -407,6 +409,52 @@ export function FormularEditareMembru({
             telefon={initial.parinte2Telefon}
             email={initial.parinte2Email}
           />
+          {/*
+            Divorțul stă tot aici, sub părinți: de el ții cont când îi suni
+            (pe care dintre ei, ce știe celălalt), nu când îl cauți în listă.
+            Trei cartonașe, ca la botez, fiindcă la cei vechi nu s-a întrebat.
+          */}
+          <div className="border-t border-linie pt-4">
+            <p className="eticheta">Părinții sunt divorțați?</p>
+            <div className="grid grid-cols-3 gap-2">
+              <Cartonas
+                camp="parintiDivortati"
+                valoare="nu"
+                implicit={initial.parintiDivortati === false}
+                titlu="Nu"
+                explicatie="sunt împreună"
+              />
+              <Cartonas
+                camp="parintiDivortati"
+                valoare="da"
+                implicit={initial.parintiDivortati === true}
+                titlu="Da"
+                explicatie="divorțați"
+              />
+              <Cartonas
+                camp="parintiDivortati"
+                valoare=""
+                implicit={initial.parintiDivortati === null}
+                titlu="Nu știm"
+                explicatie="nu s-a întrebat"
+              />
+            </div>
+            <label className="eticheta mt-4" htmlFor="parintiDetalii">
+              Detalii despre situația lor
+            </label>
+            <textarea
+              id="parintiDetalii"
+              name="parintiDetalii"
+              className="camp min-h-20"
+              maxLength={2000}
+              defaultValue={initial.parintiDetalii ?? ""}
+              placeholder="ex. s-au despărțit urât, stă la mama, pe tata nu-l suna..."
+              aria-describedby="parintiDetaliiAjutor"
+            />
+            <p id="parintiDetaliiAjutor" className="mt-1 text-xs text-cenusiu">
+              Le văd doar liderii grupei și administratorii. Nu apar în Excel.
+            </p>
+          </div>
         </div>
       </fieldset>
 

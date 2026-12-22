@@ -10,6 +10,7 @@
     "pregatire": "tsx scripturi/pregatire.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripturi/migreaza.ts",
+    "db:migrate:prod": "tsx scripturi/migreaza.ts --productie",
     "lider:nou": "tsx --env-file-if-exists=.env.local scripturi/lider-nou.ts",
     "cod:nou": "tsx --env-file-if-exists=.env.local scripturi/cod-nou.ts",
     "date:demo": "tsx --env-file-if-exists=.env.local scripturi/date-demo.ts",

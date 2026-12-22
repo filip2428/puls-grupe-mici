@@ -66,6 +66,12 @@ export const COLOANE = [
     obligatoriu: false,
     exemplu: "ion@exemplu.ro",
   },
+  {
+    cheie: "parintiDivortati",
+    titlu: "Părinți divorțați",
+    obligatoriu: false,
+    exemplu: "nu",
+  },
 ] as const;
 
 export type CheieColoana = (typeof COLOANE)[number]["cheie"];

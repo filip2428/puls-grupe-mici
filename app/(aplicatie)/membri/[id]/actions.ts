@@ -159,6 +159,13 @@ const schemaMembru = z.object({
     .string()
     .optional()
     .transform((v) => v === "da"),
+  /* Părinții divorțați: „da" / „nu", iar cartonașul „Nu știm" trimite gol. */
+  parintiDivortati: z
+    .string()
+    .optional()
+    .transform((v) => (v === "da" ? true : v === "nu" ? false : null)),
+  /* Rămâne orice s-ar alege mai sus: și cei împreună pot trece prin ceva. */
+  parintiDetalii: textOptional(2000),
   /* Biserica scrisă pe loc, când nu era în listă. Are prioritate. */
   bisericaNouaNume: textOptional(80),
   bisericaNouaLocalitate: textOptional(60),
@@ -204,6 +211,9 @@ export async function salveazaMembru(
     botez: formData.get("botez") ?? undefined,
     botezatLa: formData.get("botezatLa"),
     acordImagine: formData.get("acordImagine") ?? undefined,
+    parintiDivortati: formData.get("parintiDivortati") ?? undefined,
+    // O filă rămasă deschisă dinainte de câmpul ăsta nu-l trimite deloc.
+    parintiDetalii: formData.get("parintiDetalii") ?? undefined,
     bisericaNouaNume: formData.get("bisericaNouaNume"),
     bisericaNouaLocalitate: formData.get("bisericaNouaLocalitate"),
     bisericaNouaDenominatiune: formData.get("bisericaNouaDenominatiune"),

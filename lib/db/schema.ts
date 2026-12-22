@@ -242,6 +242,23 @@ export const membri = sqliteTable(
     parinte2Nume: text("parinte2_nume"),
     parinte2Telefon: text("parinte2_telefon"),
     parinte2Email: text("parinte2_email"),
+    /**
+     * Dacă părinții lui sunt divorțați. Gol = nu știm încă.
+     *
+     * Trei stări, nu două, ca la botez: la cei înscriși până acum nu s-a
+     * întrebat, iar un „nu" pus din oficiu ar spune ceva ce nu știm. Ține de
+     * cum vorbești cu el și cu părinții (cui suni, unde stă în weekend),
+     * deci stă pe fișă lângă părinți, nu în antet.
+     */
+    parintiDivortati: integer("parinti_divortati", { mode: "boolean" }),
+    /**
+     * Cum stau lucrurile între părinți, cu cuvintele liderului: dacă s-au
+     * despărțit urât, la cine stă, pe cine să nu suni.
+     *
+     * E mai aproape de o notă decât de o dată de contact, deci se poartă ca
+     * notele: o văd doar cei care pot schimba fișa și nu iese în Excel.
+     */
+    parintiDetalii: text("parinti_detalii"),
     /** Inactiv = nu mai vine; rămâne în istoric, dar nu apare la prezență. */
     activ: integer("activ", { mode: "boolean" }).notNull().default(true),
     /**

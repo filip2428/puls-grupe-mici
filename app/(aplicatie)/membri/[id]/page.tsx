@@ -463,9 +463,28 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
         m.parinte1Email ||
         m.parinte2Nume ||
         m.parinte2Telefon ||
-        m.parinte2Email) && (
+        m.parinte2Email ||
+        m.parintiDivortati !== null ||
+        (poateSchimba && m.parintiDetalii)) && (
         <section className="card p-4">
           <h2 className="mb-3 titlu-sectiune">Părinți</h2>
+          {/*
+            Stă aici, deasupra numerelor, nu în antet: e de știut înainte să
+            suni, dar nu e ceva de pus în ochii oricui deschide fișa.
+          */}
+          {m.parintiDivortati !== null && (
+            <p className="mb-3 text-sm text-cenusiu">
+              {m.parintiDivortati
+                ? "Părinții sunt divorțați."
+                : "Părinții nu sunt divorțați."}
+            </p>
+          )}
+          {/* Detaliile se poartă ca notele: cine doar vede fișa nu le vede. */}
+          {poateSchimba && m.parintiDetalii && (
+            <p className="mb-3 text-sm break-words whitespace-pre-wrap">
+              {m.parintiDetalii}
+            </p>
+          )}
           <ul className="flex flex-col">
             <Parinte
               nume={m.parinte1Nume}
@@ -885,6 +904,8 @@ export default async function PaginaMembru({ params }: PageProps<"/membri/[id]">
                 botez: m.botez,
                 botezatLa: m.botezatLa,
                 acordImagine: m.acordImagine,
+                parintiDivortati: m.parintiDivortati,
+                parintiDetalii: m.parintiDetalii,
                 parinte1Nume: m.parinte1Nume,
                 parinte1Telefon: m.parinte1Telefon,
                 parinte1Email: m.parinte1Email,

@@ -116,6 +116,11 @@ export async function GET(cerere: Request) {
       { antet: "Părinte 2", cheie: "parinte2Nume", latime: 22 },
       { antet: "Telefon părinte 2", cheie: "parinte2Telefon", latime: 16 },
       { antet: "Email părinte 2", cheie: "parinte2Email", latime: 26 },
+      {
+        antet: "Părinți divorțați",
+        cheie: "parintiDivortati",
+        latime: 12,
+      },
       { antet: "Activ", cheie: "activ", latime: 8, ton: TON.activ },
       { antet: "Prezențe", cheie: "prezente", latime: 10 },
       { antet: "Anunțate", cheie: "anuntate", latime: 10 },

@@ -120,6 +120,18 @@ export function etichetaAcordImagine(acord: boolean): string {
   return acord ? "" : "fără acord de imagine";
 }
 
+/**
+ * Părinții divorțați, pentru Excel: „da" / „nu", gol când nu știm.
+ *
+ * Golul rămâne gol, nu „?": în tabel se vede mai ușor ce lipsește când
+ * căsuța e chiar goală, iar un filtru pe „da" îi scoate pe cei care contează.
+ */
+export function etichetaParintiDivortati(divortati: boolean | null): string {
+  if (divortati === true) return "da";
+  if (divortati === false) return "nu";
+  return "";
+}
+
 /** Varianta lungă, pentru Excel: „altă biserică: Betel". */
 export function bisericaPeLarg(
   biserica: Biserica | null,

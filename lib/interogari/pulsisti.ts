@@ -55,6 +55,7 @@ export type PulsistDinLista = {
   parinte2Nume: string | null;
   parinte2Telefon: string | null;
   parinte2Email: string | null;
+  parintiDivortati: boolean | null;
   /** Gol la cei nerepartizați încă într-o grupă. */
   grupaId: number | null;
   grupaNume: string | null;
@@ -162,6 +163,7 @@ export async function cautaPulsisti(
       parinte2Nume: m.parinte2Nume,
       parinte2Telefon: m.parinte2Telefon,
       parinte2Email: m.parinte2Email,
+      parintiDivortati: m.parintiDivortati,
       grupaId: m.grupaId,
       grupaNume,
       intalniri: t.total,

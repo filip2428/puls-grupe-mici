@@ -77,7 +77,8 @@ Ce **nu** primește:
 - nu poate schimba nimic la un pulsist din afara grupelor lui - nici datele,
   nici statutul de musafir sau membru, nici prietenii sau slujirile, nici
   ștergerea;
-- nu-i vede notele: alea rămân între liderii grupei lui;
+- nu-i vede notele și nici detaliile despre situația părinților: alea rămân
+  între liderii grupei lui;
 - nu intră în grupele altora și nu le face prezența.
 
 Adminii îi văd oricum pe toți, așa că lor nu li se pune întrebarea.
@@ -560,7 +561,8 @@ Scriptul afișează codurile liderilor de test. Rulează-l **doar** pe baza loca
 | `npm run build` | verifică și construiește varianta de producție |
 | `npm run pregatire` | prima configurare (env + tabele + primul admin) |
 | `npm run db:generate` | generează o migrare nouă după ce ai modificat `lib/db/schema.ts` |
-| `npm run db:migrate` | aplică migrările (local sau în producție) |
+| `npm run db:migrate` | aplică migrările pe baza locală |
+| `npm run db:migrate:prod` | aplică migrările în producție, cu datele din `.env.productie` |
 | `npm run lider:nou -- --nume "Ana Popescu"` | creează un lider din linia de comandă |
 | `npm run cod:nou -- --id 3` | generează un cod nou pentru liderul cu id-ul 3 |
 | `npm run date:demo` | umple baza locală cu date de test |
@@ -654,34 +656,38 @@ abonate până atunci nu mai primesc nimic și liderii trebuie să apese din nou
 3. **Vercel.** Importă proiectul din Git, pune variabilele de mai sus și pornește
    prima construire. Verificarea zilnică se configurează singură din
    `vercel.json` (în fiecare zi la 8:00, ora României).
-4. **Tabelele în producție.** De pe calculatorul tău, în PowerShell (Windows):
+4. **Tabelele în producție.** Pe calculatorul tău, lângă `.env.local`, fă un
+   fișier `.env.productie` cu datele bazei din Turso:
 
-   ```powershell
-   $env:DATABASE_URL="libsql://..."; $env:DATABASE_AUTH_TOKEN="..."; npm run db:migrate
+   ```
+   DATABASE_URL=libsql://...
+   DATABASE_AUTH_TOKEN=...
    ```
 
-   Pe macOS sau Linux:
+   Îl completezi o singură dată. Nu intră în git, iar aplicația nu-l citește
+   niciodată singură: `npm run dev` rămâne pe baza locală. Apoi:
 
    ```bash
-   DATABASE_URL="libsql://..." DATABASE_AUTH_TOKEN="..." npm run db:migrate
+   npm run db:migrate:prod
    ```
 
-5. **Primul administrator**, la fel (PowerShell):
+   Comanda scrie pe ce bază lucrează și ce migrări aplică. Dacă nu e nimic nou,
+   spune asta și nu schimbă nimic.
 
-   ```powershell
-   $env:DATABASE_URL="libsql://..."; $env:DATABASE_AUTH_TOKEN="..."; npm run lider:nou -- --nume "Numele tău" --rol admin
+5. **Primul administrator**, cu același fișier:
+
+   ```bash
+   npx tsx --env-file=.env.productie scripturi/lider-nou.ts --nume "Numele tău" --rol admin
    ```
 
 6. **Verifică.** Intră cu codul primit, deschide *Administrare → Trimite
    notificările acum* și citește ce raportează: îți spune ce a plecat pe telefon,
    ce pe email și ce mai lipsește din configurare.
 
-Variabilele puse cu `$env:` țin doar cât ține fereastra aceea de PowerShell.
-Dacă o închizi, le pui din nou.
-
 De fiecare dată când mai adaugi ceva în `lib/db/schema.ts`, rulează întâi
-`npm run db:generate`, iar după ce ai pus codul pe Vercel rulează
-`npm run db:migrate` pe baza din producție - pasul 4, cu aceleași variabile.
+`npm run db:generate` și încearcă pe local cu `npm run db:migrate`. Apoi
+`npm run db:migrate:prod`, **înainte** de push: push-ul pe `main` publică singur
+codul, iar codul nou pe o bază fără coloanele lui dă erori la toată lumea.
 
 ### Ce trebuie să faci tu, personal
 

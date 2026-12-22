@@ -1,0 +1,1 @@
+ALTER TABLE `membri` ADD `parinti_detalii` text;

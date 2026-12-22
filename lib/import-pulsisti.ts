@@ -50,6 +50,7 @@ export type RandPregatit = {
   parinte2Nume: string | null;
   parinte2Telefon: string | null;
   parinte2Email: string | null;
+  parintiDivortati: boolean | null;
 };
 
 export type ProblemaRand = { rand: number; nume: string; mesaj: string };
@@ -174,6 +175,21 @@ const FARA_ACORD = ["nu", "n", "no", "false", "0", "-", "interzis", "fara acord"
 
 function acordImagineDinText(text: string): boolean {
   return !FARA_ACORD.includes(normalizeaza(text));
+}
+
+/**
+ * Părinții divorțați: „da" / „nu", iar golul sau ce nu se înțelege rămâne
+ * „nu știm". Aici, spre deosebire de acordul pentru poze, nu ghicim nimic:
+ * un „nu" pus din oficiu ar fi o afirmație despre o familie.
+ */
+const DIVORTATI = ["da", "d", "x", "y", "yes", "true", "1", "divortati", "divortat"];
+const NEDIVORTATI = ["nu", "n", "-", "no", "false", "0", "impreuna", "casatoriti"];
+
+function parintiDivortatiDinText(text: string): boolean | null {
+  const curat = normalizeaza(text);
+  if (DIVORTATI.includes(curat)) return true;
+  if (NEDIVORTATI.includes(curat)) return false;
+  return null;
 }
 
 function sexDinText(text: string): "baiat" | "fata" | null {
@@ -365,6 +381,7 @@ export async function analizeazaFisier(
       parinte2Nume: valoare(rand, "parinte2Nume") || null,
       parinte2Telefon: valoare(rand, "parinte2Telefon") || null,
       parinte2Email: adresa(rand, "parinte2Email"),
+      parintiDivortati: parintiDivortatiDinText(valoare(rand, "parintiDivortati")),
     });
   }
 
@@ -434,6 +451,7 @@ export async function fisierModel(grupe: GrupaCunoscuta[]): Promise<Buffer> {
     parinte2Nume: "Al doilea părinte, dacă îl ai.",
     parinte2Telefon: "Telefonul celui de-al doilea părinte.",
     parinte2Email: "Adresa celui de-al doilea părinte.",
+    parintiDivortati: "Dacă părinții sunt divorțați: da sau nu. Gol = nu știm încă.",
   };
 
   for (const c of COLOANE) {

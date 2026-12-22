@@ -84,6 +84,7 @@ const schemaRand = z.object({
   parinte2Nume: z.string().max(80).nullable(),
   parinte2Telefon: z.string().max(30).nullable(),
   parinte2Email: z.string().max(120).nullable(),
+  parintiDivortati: z.boolean().nullable(),
 });
 
 export type StareImport = { eroare?: string; adaugati?: number };
@@ -158,6 +159,7 @@ export async function importa(
       parinte2Nume: r.parinte2Nume,
       parinte2Telefon: r.parinte2Telefon,
       parinte2Email: r.parinte2Email,
+      parintiDivortati: r.parintiDivortati,
     })),
   );
 
