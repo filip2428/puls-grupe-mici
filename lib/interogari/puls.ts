@@ -12,6 +12,7 @@ import {
   prezente,
   type StarePrezenta,
 } from "@/lib/db/schema";
+import { etichetaClasa } from "@/lib/util/etichete";
 import { dataDinMoment, lunaLizibila } from "@/lib/util/date";
 
 /**
@@ -29,8 +30,12 @@ import { dataDinMoment, lunaLizibila } from "@/lib/util/date";
  * din grupele pe care le vede cel care se uită. Altfel, pentru liderul unei
  * singure grupe n-ar exista nicio seară.
  *
- * MEDIA PE SEARĂ = câți pulsiști (membri) au fost prezenți, fără musafiri.
- * Totalul unei seri îi numără și pe musafiri, spuși separat.
+ * MEDIA PE SEARĂ = câți oameni au fost, cu musafiri cu tot. Asta e prima
+ * întrebare („câți am fost vineri?"). Abia apoi totalul se împarte: pulsiști
+ * și musafiri, fete și băieți, clase, biserici. Bucățile dau mereu totalul.
+ *
+ * Doar PROCENTUL rămâne pe membri: arată câți au venit din cei așteptați, iar
+ * pe musafiri nu-i așteaptă nicio foaie.
  */
 
 export type FiltruPuls = {
@@ -67,6 +72,9 @@ export type LunaPuls = {
   luna: string;
   nume: string;
   seri: number;
+  /** Câți oameni vin la o seară, cu musafiri cu tot. */
+  oameniPeSeara: number | null;
+  /** Din care... Cele două dau împreună `oameniPeSeara`. */
   pulsistiPeSeara: number | null;
   musafiriPeSeara: number | null;
   /** Totalul celei mai pline seri din lună, cu musafiri cu tot. */
@@ -74,15 +82,24 @@ export type LunaPuls = {
   procent: number | null;
 };
 
+/** Totalul pe seară, împărțit după ceva. Rândurile adunate dau `oameniPeSeara`. */
+export type Impartire = {
+  titlu: string;
+  randuri: { nume: string; peSeara: number }[];
+};
+
 export type StatisticiPuls = {
   rezumat: {
     seri: number;
     /** Din câte seri iese media: cele la care există prezență (vezi `arePrezenta`). */
     seriCuPrezenta: number;
+    oameniPeSeara: number | null;
     pulsistiPeSeara: number | null;
     musafiriPeSeara: number | null;
     procent: number | null;
     ceaMaiPlina: { data: string; total: number; musafiri: number } | null;
+    /** Oameni diferiți care au fost la cel puțin o seară, musafiri cu tot. */
+    oameni: number;
     /** Pulsiști diferiți care au fost la cel puțin o seară. */
     pulsisti: number;
     /** Musafiri diferiți care au fost la cel puțin o seară. */
@@ -91,6 +108,8 @@ export type StatisticiPuls = {
   /** De la cea mai veche la cea mai nouă. */
   seri: SearaPuls[];
   luni: LunaPuls[];
+  /** Din cine e făcută o seară. Lipsește la anii arhivați mai demult. */
+  impartiri?: Impartire[];
   /** Zilele cu o singură grupă, fără nimic în calendar. */
   zileSingure: { data: string; grupaId: number; grupa: string }[];
 };
@@ -99,15 +118,24 @@ export type StatisticiPuls = {
 
 type Statut = "membru" | "musafir";
 
+/** Ce știm despre un om bifat, ca să-l punem în bucata lui. */
+type Om = {
+  membruId: number;
+  status: Statut;
+  sex: "baiat" | "fata" | null;
+  clasa: number | null;
+  biserica: "harvest" | "alta" | "fara" | null;
+};
+
 type DateBrute = {
   /** Ce grupe au bife, în ce zi - din toată lucrarea. */
   foi: { data: string; grupaId: number }[];
   /** Calendarul, fără întâlnirile liderilor. */
   calendar: { data: string; titlu: string; peGrupeMici: boolean; veniti: number }[];
   /** Bifele de pe foile grupelor urmărite. */
-  bifeGrupe: { data: string; membruId: number; stare: StarePrezenta; status: Statut }[];
+  bifeGrupe: (Om & { data: string; stare: StarePrezenta })[];
   /** Cine a venit la întâlnirile cu toți, dintre cei urmăriți. */
-  bifeCuToti: { data: string; membruId: number; status: Statut }[];
+  bifeCuToti: (Om & { data: string })[];
   /** Grupele urmărite. */
   grupe: { id: number; nume: string; activa: boolean; dinZiua: string }[];
   /** Dacă se numără toată lucrarea, nu doar niște grupe. */
@@ -116,6 +144,112 @@ type DateBrute = {
 
 function medie(suma: number, cate: number): number | null {
   return cate ? Math.round((suma / cate) * 10) / 10 : null;
+}
+
+/**
+ * Media pe seară și cele două bucăți ale ei. Musafirii ies prin scădere: cu
+ * fiecare medie rotunjită separat, bucățile ar da uneori cu 0,1 altceva.
+ */
+function mediile(seri: SearaPuls[]) {
+  const cuPrezenta = seri.filter((s) => s.arePrezenta);
+  const suma = (cat: (s: SearaPuls) => number) =>
+    cuPrezenta.reduce((t, s) => t + cat(s), 0);
+  const oameniPeSeara = medie(suma((s) => s.total), cuPrezenta.length);
+  const pulsistiPeSeara = medie(suma((s) => s.pulsisti), cuPrezenta.length);
+  return {
+    oameniPeSeara,
+    pulsistiPeSeara,
+    musafiriPeSeara:
+      oameniPeSeara === null || pulsistiPeSeara === null
+        ? null
+        : Math.round((oameniPeSeara - pulsistiPeSeara) * 10) / 10,
+  };
+}
+
+const NECUNOSCUT = "nu scrie pe fișă";
+
+/** După ce împărțim totalul. `ordine` lipsă = de la cei mai mulți la cei mai puțini. */
+const IMPARTIRI: { titlu: string; bucata: (o: Om) => string; ordine?: string[] }[] = [
+  {
+    titlu: "Pulsiști și musafiri",
+    bucata: (o) => (o.status === "membru" ? "pulsiști" : "musafiri"),
+    ordine: ["pulsiști", "musafiri"],
+  },
+  {
+    titlu: "Fete și băieți",
+    bucata: (o) => (o.sex === null ? NECUNOSCUT : o.sex === "fata" ? "fete" : "băieți"),
+    ordine: ["fete", "băieți", NECUNOSCUT],
+  },
+  {
+    titlu: "Pe clase",
+    bucata: (o) => (o.clasa === null ? NECUNOSCUT : etichetaClasa(o.clasa)),
+    ordine: [...[5, 6, 7, 8, 9, 10, 11, 12, 13].map((c) => etichetaClasa(c)), NECUNOSCUT],
+  },
+  {
+    titlu: "Pe biserici",
+    bucata: (o) =>
+      o.biserica === null
+        ? NECUNOSCUT
+        : { harvest: "Harvest", alta: "altă biserică", fara: "fără biserică" }[o.biserica],
+    ordine: ["Harvest", "altă biserică", "fără biserică", NECUNOSCUT],
+  },
+];
+
+/**
+ * Totalul pe seară, tăiat în bucăți. Zecimile rămase din rotunjire merg la
+ * bucățile cu restul cel mai mare, ca suma să dea exact totalul de sus.
+ */
+function imparte(peSeri: Om[][]): Impartire[] {
+  const cate = peSeri.length;
+  const prezente = peSeri.flat();
+  if (!cate || !prezente.length) return [];
+  const zecimi = Math.round((prezente.length / cate) * 10);
+
+  return IMPARTIRI.map(({ titlu, bucata, ordine }) => {
+    const pe = new Map<string, number>();
+    for (const o of prezente) pe.set(bucata(o), (pe.get(bucata(o)) ?? 0) + 1);
+
+    const randuri = [...pe].map(([nume, n]) => {
+      const exact = (n / cate) * 10;
+      return { nume, zecimi: Math.floor(exact), rest: exact - Math.floor(exact) };
+    });
+    let ramase = zecimi - randuri.reduce((t, r) => t + r.zecimi, 0);
+    for (const r of [...randuri].sort((a, b) => b.rest - a.rest)) {
+      if (ramase <= 0) break;
+      r.zecimi++;
+      ramase--;
+    }
+    const loc = (nume: string) => {
+      const i = ordine ? ordine.indexOf(nume) : -1;
+      return i < 0 ? 99 : i;
+    };
+    return {
+      titlu,
+      randuri: randuri
+        .sort((a, b) => loc(a.nume) - loc(b.nume) || b.zecimi - a.zecimi)
+        .map((r) => ({ nume: r.nume, peSeara: r.zecimi / 10 })),
+    };
+  });
+}
+
+/**
+ * Anii arhivați înainte să numărăm oamenii la un loc au doar pulsiștii în
+ * medii. Totalul fiecărei seri era însă salvat, deci mediile se refac din el.
+ */
+export function cuTotaluri(vechi: StatisticiPuls): StatisticiPuls {
+  if (vechi.rezumat.oameniPeSeara !== undefined) return vechi;
+  return {
+    ...vechi,
+    rezumat: {
+      ...vechi.rezumat,
+      ...mediile(vechi.seri),
+      oameni: vechi.rezumat.pulsisti + vechi.rezumat.musafiri,
+    },
+    luni: vechi.luni.map((l) => ({
+      ...l,
+      ...mediile(vechi.seri.filter((s) => s.data.startsWith(l.luna))),
+    })),
+  };
 }
 
 function procentul(prezenti: number, asteptati: number): number | null {
@@ -199,6 +333,8 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
   const totiMusafirii = new Set<number>();
   /** Bifele membrilor, pe zile: din ele ies și procentele pe luni. */
   const numere = new Map<string, { prezenti: number; asteptati: number }>();
+  /** Cine a fost în fiecare seară, o singură dată fiecare. */
+  const oameniiSerilor: Om[][] = [];
 
   const randuri = seri.map((data): SearaPuls => {
     const laGrupe = bifeGrupePeZi.get(data) ?? [];
@@ -207,6 +343,7 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
 
     const pulsisti = new Set<number>();
     const musafiri = new Set<number>();
+    const oameni = new Map<number, Om>();
     for (const b of [
       ...laGrupe.filter((b) => b.stare === "prezent"),
       ...(bifeCuTotiPeZi.get(data) ?? []),
@@ -215,6 +352,7 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
       const aiPerioadei = b.status === "membru" ? totiPulsistii : totiMusafirii;
       aiSerii.add(b.membruId);
       aiPerioadei.add(b.membruId);
+      oameni.set(b.membruId, b);
     }
 
     const aleMembrilor = laGrupe.filter((b) => b.status === "membru");
@@ -230,6 +368,10 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
       auCompletat.size >= 2 ||
       (auCompletat.size === 1 && inCalendar.some((e) => e.peGrupeMici));
 
+    // La întâlnirea cu toți lista e a tuturor, deci zero înseamnă chiar zero.
+    const arePrezenta = laGrupe.length > 0 || inCalendar.some((e) => e.veniti > 0);
+    if (arePrezenta) oameniiSerilor.push([...oameni.values()]);
+
     return {
       data,
       titlu: aleSerii.map((e) => e.titlu).join(" · ") || null,
@@ -237,8 +379,7 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
       musafiri: musafiri.size,
       total: pulsisti.size + musafiri.size,
       procent: procentul(n.prezenti, n.asteptati),
-      // La întâlnirea cu toți lista e a tuturor, deci zero înseamnă chiar zero.
-      arePrezenta: laGrupe.length > 0 || inCalendar.some((e) => e.veniti > 0),
+      arePrezenta,
       grupe:
         d.toataLucrarea && searaPeGrupe
           ? completarea(data, auCompletat, d.grupe, primaFoaie)
@@ -253,8 +394,7 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
       cuPrezenta.reduce((t, s) => t + cat(s), 0);
     return {
       cuPrezenta,
-      pulsistiPeSeara: medie(suma((s) => s.pulsisti), cuPrezenta.length),
-      musafiriPeSeara: medie(suma((s) => s.musafiri), cuPrezenta.length),
+      ...mediile(lista),
       procent: procentul(
         suma((s) => numere.get(s.data)!.prezenti),
         suma((s) => numere.get(s.data)!.asteptati),
@@ -276,6 +416,7 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
         luna,
         nume: lunaLizibila(luna),
         seri: aleLunii.length,
+        oameniPeSeara: a.oameniPeSeara,
         pulsistiPeSeara: a.pulsistiPeSeara,
         musafiriPeSeara: a.musafiriPeSeara,
         celMaiMult: a.cuPrezenta.length
@@ -292,6 +433,7 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
     rezumat: {
       seri: randuri.length,
       seriCuPrezenta: tot.cuPrezenta.length,
+      oameniPeSeara: tot.oameniPeSeara,
       pulsistiPeSeara: tot.pulsistiPeSeara,
       musafiriPeSeara: tot.musafiriPeSeara,
       procent: tot.procent,
@@ -303,11 +445,13 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
               musafiri: ceaMaiPlina.musafiri,
             }
           : null,
+      oameni: totiPulsistii.size + totiMusafirii.size,
       pulsisti: totiPulsistii.size,
       musafiri: totiMusafirii.size,
     },
     seri: randuri,
     luni,
+    impartiri: imparte(oameniiSerilor),
     // Doar ale grupelor urmărite: a altei grupe nu-l privește pe cel care se uită.
     zileSingure: singure.flatMap((z) => {
       const grupa = numeGrupa.get(z.grupaId);
@@ -317,6 +461,13 @@ export function socotestePuls(d: DateBrute): StatisticiPuls {
 }
 
 /* ───────────────────────── Citirile ───────────────────────── */
+
+const coloaneOm = {
+  status: membri.status,
+  sex: membri.sex,
+  clasa: membri.clasa,
+  biserica: membri.biserica,
+};
 
 export async function statisticiPuls(filtru: FiltruPuls): Promise<StatisticiPuls> {
   const { deLa, panaLa, grupaIds } = filtru;
@@ -368,7 +519,7 @@ export async function statisticiPuls(filtru: FiltruPuls): Promise<StatisticiPuls
         data: intalniri.data,
         membruId: prezente.membruId,
         stare: prezente.stare,
-        status: membri.status,
+        ...coloaneOm,
       })
       .from(prezente)
       .innerJoin(intalniri, eq(intalniri.id, prezente.intalnireId))
@@ -379,7 +530,7 @@ export async function statisticiPuls(filtru: FiltruPuls): Promise<StatisticiPuls
       .select({
         data: evenimente.data,
         membruId: prezenteEveniment.membruId,
-        status: membri.status,
+        ...coloaneOm,
       })
       .from(prezenteEveniment)
       .innerJoin(evenimente, eq(evenimente.id, prezenteEveniment.evenimentId))

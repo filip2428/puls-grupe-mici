@@ -26,9 +26,9 @@ export function adaugaFoilePuls(registru: ExcelJS.Workbook, puls: StatisticiPuls
     coloane: [
       { antet: "Seara", cheie: "data", latime: 12, format: "data" },
       { antet: "În calendar", cheie: "titlu", latime: 28 },
-      { antet: "Pulsiști", cheie: "pulsisti", latime: 10 },
-      { antet: "Musafiri", cheie: "musafiri", latime: 10 },
       { antet: "În total", cheie: "total", latime: 10 },
+      { antet: "Din care pulsiști", cheie: "pulsisti", latime: 11 },
+      { antet: "Din care musafiri", cheie: "musafiri", latime: 11 },
       procent,
       ...(cuGrupe
         ? [
@@ -58,11 +58,27 @@ export function adaugaFoilePuls(registru: ExcelJS.Workbook, puls: StatisticiPuls
     coloane: [
       { antet: "Luna", cheie: "nume", latime: 20 },
       { antet: "Seri", cheie: "seri", latime: 8 },
-      { antet: "Pulsiști pe seară", cheie: "pulsistiPeSeara", latime: 17 },
-      { antet: "Musafiri pe seară", cheie: "musafiriPeSeara", latime: 17 },
-      { antet: "Cel mai mult (cu musafiri)", cheie: "celMaiMult", latime: 17 },
+      { antet: "Oameni pe seară", cheie: "oameniPeSeara", latime: 17 },
+      { antet: "Din care pulsiști", cheie: "pulsistiPeSeara", latime: 17 },
+      { antet: "Din care musafiri", cheie: "musafiriPeSeara", latime: 17 },
+      { antet: "Cea mai plină seară", cheie: "celMaiMult", latime: 17 },
       procent,
     ],
     randuri: puls.luni,
   });
+
+  if (puls.impartiri?.length) {
+    adaugaFoaie(registru, {
+      nume: "Puls · din cine",
+      inghetate: 1,
+      coloane: [
+        { antet: "Împărțit pe", cheie: "titlu", latime: 22 },
+        { antet: "Cine", cheie: "nume", latime: 22 },
+        { antet: "Oameni pe seară", cheie: "peSeara", latime: 17 },
+      ],
+      randuri: puls.impartiri.flatMap((i) =>
+        i.randuri.map((r) => ({ titlu: i.titlu, ...r })),
+      ),
+    });
+  }
 }

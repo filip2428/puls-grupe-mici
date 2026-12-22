@@ -46,8 +46,8 @@ export default async function PaginaAdmin() {
           <Cifra valoare={String(totalPulsisti)} eticheta="pulsiști" />
           <Cifra valoare={String(active.length)} eticheta="grupe active" />
           <Cifra
-            valoare={cuVirgula(puls.rezumat.pulsistiPeSeara)}
-            eticheta="pulsiști pe seară"
+            valoare={cuVirgula(puls.rezumat.oameniPeSeara)}
+            eticheta="oameni pe seară"
           />
           <Cifra
             valoare={String(totalAlerte)}
@@ -170,8 +170,8 @@ export default async function PaginaAdmin() {
             Ultimele seri Puls
           </TitluSectiune>
           <p className="mb-4 text-xs text-cenusiu">
-            Câți am fost în fiecare seară, cu musafiri cu tot. Media de sus e
-            fără ei, pe anul bisericesc.
+            Câți oameni am fost în fiecare seară, cu musafiri cu tot. Media de
+            sus e pe anul bisericesc.
           </p>
           <GraficSeri seri={ultimele} />
         </section>

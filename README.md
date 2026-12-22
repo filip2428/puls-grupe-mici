@@ -265,8 +265,10 @@ dar datele se schimbă cum vrei - și, dacă vrei, o singură grupă.
 
 Întâi vine **Puls ca întreg**, socotit pe **seri**, nu pe foi de prezență: o
 vineri cu 13 grupe e o singură seară, cu toți oamenii ei la un loc. De aici ies
-câte seri s-au ținut, câți pulsiști vin în medie la o seară, graficul fiecărei
-seri și cum a mers lună cu lună.
+câți oameni vin în medie la o seară, cu musafiri cu tot, câte seri s-au ținut,
+graficul fiecărei seri și cum a mers lună cu lună. Abia după total vine
+împărțirea lui: pulsiști și musafiri, fete și băieți, clase, biserici. Bucățile
+adunate dau totalul.
 
 O zi e seară Puls dacă e în calendar cu grupe mici, dacă au făcut prezența cel
 puțin două grupe sau dacă a fost o întâlnire cu toți. Ieșirea unei singure grupe
@@ -293,9 +295,9 @@ Mai jos, aceleași seri privite altfel:
   oamenii.
 
 O regulă ține peste tot, aceeași ca în restul aplicației: **procentele se
-socotesc doar pe membri.** Musafirii n-au promis nimănui nimic, iar dacă i-am
-pune la medie ar trage-o în jos fără să spună nimic adevărat - sunt numărați
-separat, unde chiar contează câți au trecut pragul. Ca să nu iasă procente din
+socotesc doar pe membri.** Musafirii intră în toate totalurile și mediile de oameni pe
+seară, dar nu și în procent: el arată câți au venit din cei așteptați, iar un
+musafir nu e așteptat pe nicio foaie. Ca să nu iasă procente din
 coincidențe, în cele două liste de nume intră doar cine a fost așteptat la cel
 puțin trei întâlniri.
 

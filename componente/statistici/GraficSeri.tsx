@@ -8,7 +8,8 @@ import { numarat } from "@/componente/statistici/Comune";
 const INALTIME = 120;
 
 /**
- * Câți au fost în fiecare seară Puls. Bara duce la seara respectivă.
+ * Câți oameni au fost în fiecare seară Puls, toți într-o singură bară. Bara
+ * duce la seara respectivă; acolo se vede și din cine e făcut totalul.
  *
  * Pe telefon încap vreo șapte seri; restul se derulează în cutia lor. Rândul
  * e întors (`flex-row-reverse`, cu cea mai nouă seară prima în listă) ca să
@@ -17,7 +18,6 @@ const INALTIME = 120;
  */
 export function GraficSeri({ seri }: { seri: SearaPuls[] }) {
   const maxim = Math.max(1, ...seri.map((s) => s.total));
-  const cuMusafiri = seri.some((s) => s.musafiri > 0);
   const necompletata = seri.findLast(lipsescGrupe)?.grupe;
   const inaltime = (n: number) => `${Math.round((n / maxim) * INALTIME)}px`;
 
@@ -34,18 +34,10 @@ export function GraficSeri({ seri }: { seri: SearaPuls[] }) {
               className="flex flex-col items-center gap-1 rounded-t pt-1"
             >
               <span className="cifra text-sm">{s.arePrezenta ? s.total : "-"}</span>
-              <span className="flex w-full max-w-9 flex-col gap-0.5">
-                {s.musafiri > 0 && (
-                  <span
-                    className="rounded-t border border-turcoaz bg-turcoaz-pal"
-                    style={{ height: inaltime(s.musafiri), minHeight: 4 }}
-                  />
-                )}
-                <span
-                  className={`bg-turcoaz ${s.musafiri > 0 ? "" : "rounded-t"}`}
-                  style={{ height: inaltime(s.pulsisti), minHeight: 2 }}
-                />
-              </span>
+              <span
+                className="w-full max-w-9 rounded-t bg-turcoaz"
+                style={{ height: inaltime(s.total), minHeight: 2 }}
+              />
               <span className="text-[11px] whitespace-nowrap text-cenusiu">
                 {dataScurta(s.data)}
               </span>
@@ -62,33 +54,14 @@ export function GraficSeri({ seri }: { seri: SearaPuls[] }) {
         ))}
       </ul>
 
-      {(cuMusafiri || necompletata) && (
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-cenusiu">
-          {cuMusafiri && (
-            <>
-              <li className="flex items-center gap-1.5">
-                <span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-turcoaz" />
-                pulsiști
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span
-                  aria-hidden
-                  className="h-2.5 w-2.5 rounded-sm border border-turcoaz bg-turcoaz-pal"
-                />
-                musafiri
-              </li>
-            </>
-          )}
-          {necompletata && (
-            <li>
-              <span className="font-semibold text-maro">
-                {necompletata.auCompletat}/{necompletata.dinCate}
-              </span>{" "}
-              = au completat doar {necompletata.auCompletat} din{" "}
-              {necompletata.dinCate} grupe
-            </li>
-          )}
-        </ul>
+      {necompletata && (
+        <p className="mt-3 text-xs text-cenusiu">
+          <span className="font-semibold text-maro">
+            {necompletata.auCompletat}/{necompletata.dinCate}
+          </span>{" "}
+          = au completat doar {necompletata.auCompletat} din{" "}
+          {necompletata.dinCate} grupe
+        </p>
       )}
     </>
   );
@@ -103,7 +76,7 @@ export function lipsescGrupe(s: SearaPuls): boolean {
 function descriere(s: SearaPuls): string {
   const zi = s.titlu ? `${dataLunga(s.data)} (${s.titlu})` : dataLunga(s.data);
   if (!s.arePrezenta) return `${zi}: fără prezență completată`;
-  const parti = [numarat(s.total, "prezent", "prezenți")];
+  const parti = [numarat(s.total, "om", "oameni")];
   if (s.musafiri > 0) {
     parti.push(`din care ${numarat(s.musafiri, "musafir", "musafiri")}`);
   }

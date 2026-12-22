@@ -8,7 +8,7 @@ import {
   numarat,
 } from "@/componente/statistici/Comune";
 import { GraficSeri, lipsescGrupe } from "@/componente/statistici/GraficSeri";
-import type { StatisticiPuls } from "@/lib/interogari/puls";
+import type { Impartire, StatisticiPuls } from "@/lib/interogari/puls";
 import { dataScurta } from "@/lib/util/date";
 
 /** Puls ca întreg: câți am fost, seară de seară și lună de lună. */
@@ -20,7 +20,7 @@ export function SectiunePuls({
   /** Pe cine numărăm, când nu e toată lucrarea: „din grupele tale". */
   dinCine: string | null;
 }) {
-  const { rezumat, seri, luni, zileSingure } = s;
+  const { rezumat, seri, luni, impartiri, zileSingure } = s;
   const necompletate = seri.filter(lipsescGrupe).reverse();
   const faraPrezenta = rezumat.seri - rezumat.seriCuPrezenta;
 
@@ -43,8 +43,8 @@ export function SectiunePuls({
             </div>
             <p className="mb-3 text-xs text-cenusiu">
               {dinCine
-                ? `Câți au fost ${dinCine}, cu musafiri cu tot. Apasă pe o bară ca să vezi cine.`
-                : "Câți am fost, cu musafiri cu tot. Apasă pe o bară ca să vezi cine."}
+                ? `Câți oameni au fost ${dinCine}, cu musafiri cu tot. Apasă pe o bară ca să vezi cine.`
+                : "Câți oameni am fost, cu musafiri cu tot. Apasă pe o bară ca să vezi cine."}
             </p>
             <GraficSeri seri={seri} />
 
@@ -86,16 +86,20 @@ export function SectiunePuls({
 
           <Tabel
             titlu="Pe luni"
-            explicatie="Media e de pulsiști pe seară, fără musafiri. „Maxim” e seara cea mai plină a lunii, cu musafiri cu tot."
+            explicatie="Media = câți oameni vin la o seară, cu musafiri cu tot. Maxim = seara cea mai plină. Procentul e doar pe membri."
             capete={["Luna", "Seri", "Media", "Maxim", "%"]}
             randuri={luni.map((l) => [
               l.nume,
               l.seri,
-              cuVirgula(l.pulsistiPeSeara),
+              cuVirgula(l.oameniPeSeara),
               l.celMaiMult ?? "-",
               laSuta(l.procent),
             ])}
           />
+
+          {impartiri && impartiri.length > 0 && (
+            <DinCine impartiri={impartiri} total={rezumat.oameniPeSeara} />
+          )}
         </>
       )}
 
@@ -122,7 +126,49 @@ export function SectiunePuls({
   );
 }
 
-/** Cele patru cifre de sus. Aceleași și la anul arhivat. */
+/** Totalul pe seară, tăiat în bucăți. Fiecare împărțire dă același total. */
+function DinCine({
+  impartiri,
+  total,
+}: {
+  impartiri: Impartire[];
+  total: number | null;
+}) {
+  return (
+    <section className="card p-4">
+      <h2 className="titlu-sectiune">Din cine e făcută o seară</h2>
+      <p className="mb-4 text-xs text-cenusiu">
+        Cei {cuVirgula(total)} dintr-o seară obișnuită, cu musafiri cu tot,
+        împărțiți pe rând. Clasa și biserica sunt cele de acum de pe fișă.
+      </p>
+      <div className="grid gap-5 sm:grid-cols-2">
+        {impartiri.map((i) => (
+          <div key={i.titlu}>
+            <h3 className="mb-1 text-sm font-bold">{i.titlu}</h3>
+            <dl className="flex flex-col gap-2 text-sm">
+              {i.randuri.map((r) => (
+                <div key={r.nume}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-cenusiu">{r.nume}</dt>
+                    <dd className="font-semibold tabular-nums">{cuVirgula(r.peSeara)}</dd>
+                  </div>
+                  <div aria-hidden className="mt-1 h-1.5 rounded-full bg-insigna">
+                    <div
+                      className="h-full rounded-full bg-turcoaz"
+                      style={{ width: `${total ? Math.min(100, (r.peSeara / total) * 100) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Cele patru cifre de sus, cu totalul întâi. Aceleași și la anul arhivat. */
 export function CifrePuls({
   s: { rezumat },
   dinCine = null,
@@ -134,41 +180,28 @@ export function CifrePuls({
   return (
     <section className="card cifre grid-cols-2 sm:grid-cols-4">
       <Caseta
-        valoare={String(rezumat.seri)}
-        eticheta={rezumat.seri === 1 ? "seară Puls" : "seri Puls"}
-        detaliu={`${numarat(rezumat.pulsisti, "pulsist a", "pulsiști au")} fost măcar o dată`}
-      />
-      <Caseta
-        valoare={cuVirgula(rezumat.pulsistiPeSeara)}
-        eticheta="pulsiști pe seară, în medie"
-        detaliu={
-          [
-            dinCine,
-            rezumat.musafiriPeSeara
-              ? `plus ${cuVirgula(rezumat.musafiriPeSeara)} musafiri`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(", ") || undefined
-        }
-      />
-      <Caseta
-        valoare={laSuta(rezumat.procent)}
-        eticheta="prezență medie"
-        detaliu="dintre membri, la serile pe grupe"
+        valoare={cuVirgula(rezumat.oameniPeSeara)}
+        eticheta="oameni pe seară, în medie"
+        detaliu={dinCine ? `${dinCine}, cu musafiri cu tot` : "cu musafiri cu tot"}
       />
       <Caseta
         valoare={ceaMaiPlina ? String(ceaMaiPlina.total) : "-"}
         eticheta="cea mai plină seară"
         detaliu={
           ceaMaiPlina
-            ? `${dataScurta(ceaMaiPlina.data)}${
-                ceaMaiPlina.musafiri > 0
-                  ? `, din care ${numarat(ceaMaiPlina.musafiri, "musafir", "musafiri")}`
-                  : ""
-              }`
+            ? dataScurta(ceaMaiPlina.data)
             : undefined
         }
+      />
+      <Caseta
+        valoare={String(rezumat.seri)}
+        eticheta={rezumat.seri === 1 ? "seară Puls" : "seri Puls"}
+        detaliu={`${numarat(rezumat.oameni, "om a", "oameni au")} fost măcar o dată`}
+      />
+      <Caseta
+        valoare={laSuta(rezumat.procent)}
+        eticheta="prezență medie"
+        detaliu="dintre membri, la serile pe grupe"
       />
     </section>
   );

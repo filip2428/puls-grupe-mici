@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CampData } from "@/componente/CampData";
+import { numarat } from "@/componente/statistici/Comune";
 import { ceruteLider } from "@/lib/auth/sesiune";
 import { grupeAccesibile } from "@/lib/interogari/acces";
 import {
@@ -133,25 +134,26 @@ export default async function PaginaSeara({
         </div>
       ) : (
         <>
-          {s.grupe.length > 0 && (
-            /*
-              Două cifre, spuse separat: câți oameni au fost în seara aia
-              (cu musafiri cu tot) și cum au venit membrii grupelor - procentul
-              rămâne doar pe membri, ca în restul statisticilor.
-            */
-            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="card p-4">
-                <h2 className="titlu-sectiune">Prezența totală</h2>
-                <div className="mt-1 cifra text-3xl tabular-nums">
-                  {s.total.prezenti + s.total.musafiri}
-                </div>
-                <p className="text-xs text-cenusiu">
-                  {s.total.prezenti}{" "}
-                  {s.total.prezenti === 1 ? "membru" : "membri"} și{" "}
-                  {s.total.musafiri}{" "}
-                  {s.total.musafiri === 1 ? "musafir" : "musafiri"}
-                </p>
+          {/*
+            Întâi câți oameni au fost, cu toții la un loc, apoi împărțiți.
+            Procentul rămâne doar pe membri, ca în restul statisticilor.
+          */}
+          <section
+            className={`grid grid-cols-1 gap-3 ${s.grupe.length > 0 ? "sm:grid-cols-2" : ""}`}
+          >
+            <div className="card p-4">
+              <h2 className="titlu-sectiune">
+                {grupaIds ? "Câți au fost dintre ai tăi" : "Câți am fost"}
+              </h2>
+              <div className="mt-1 cifra text-3xl tabular-nums">
+                {s.oameni.total}
               </div>
+              <p className="text-xs text-cenusiu">
+                {numarat(s.oameni.pulsisti, "pulsist", "pulsiști")} și{" "}
+                {numarat(s.oameni.musafiri, "musafir", "musafiri")}
+              </p>
+            </div>
+            {s.grupe.length > 0 && (
               <div className="card p-4">
                 <h2 className="titlu-sectiune">Prezența la grupele mici</h2>
                 <div className="mt-1 flex items-baseline gap-2">
@@ -170,8 +172,8 @@ export default async function PaginaSeara({
                   musafiri
                 </p>
               </div>
-            </section>
-          )}
+            )}
+          </section>
 
           {s.grupe.map((g) => (
             <CardGrupa key={g.grupaId} g={g} data={data} />

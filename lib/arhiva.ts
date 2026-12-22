@@ -16,7 +16,7 @@ import {
 } from "@/lib/db/schema";
 import { avansulPulsistilor, planulDeCitire, raportCitire } from "@/lib/interogari/citire";
 import { statisticiPerioada, type StatisticiPerioada } from "@/lib/interogari/perioada";
-import { statisticiPuls, type StatisticiPuls } from "@/lib/interogari/puls";
+import { cuTotaluri, statisticiPuls, type StatisticiPuls } from "@/lib/interogari/puls";
 import { cautaPulsisti } from "@/lib/interogari/pulsisti";
 import { adaugaZile, anulBisericesc, dataAzi } from "@/lib/util/date";
 
@@ -328,10 +328,11 @@ export async function anArhivat(id: number) {
     .leftJoin(lideri, eq(lideri.id, aniArhivati.creatDeId))
     .where(eq(aniArhivati.id, id));
   if (!rand) return null;
+  const f = JSON.parse(rand.date) as FotografieAn;
   return {
     id: rand.id,
     creatLa: rand.creatLa,
     creatDe: rand.creatDe,
-    f: JSON.parse(rand.date) as FotografieAn,
+    f: { ...f, puls: f.puls && cuTotaluri(f.puls) },
   };
 }

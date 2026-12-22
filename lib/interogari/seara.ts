@@ -79,6 +79,9 @@ export type Seara = {
   /** Grupele active care n-au prezență în ziua asta. */
   faraPrezenta: { grupaId: number; nume: string }[];
   cuToti: { id: number; titlu: string; veniti: number; musafiri: number }[];
+  /** Toți cei din ziua asta, o singură dată fiecare, și la grupe, și cu toți. */
+  oameni: { total: number; pulsisti: number; musafiri: number };
+  /** Doar de pe foile grupelor. */
   total: {
     prezenti: number;
     auAnuntat: number;
@@ -97,6 +100,7 @@ export async function prezentaDinSeara(
     grupe: [],
     faraPrezenta: [],
     cuToti: [],
+    oameni: { total: 0, pulsisti: 0, musafiri: 0 },
     total: { prezenti: 0, auAnuntat: 0, absenti: 0, musafiri: 0, procent: null },
   };
   if (grupaIds && grupaIds.length === 0) return goala;
@@ -163,6 +167,12 @@ export async function prezentaDinSeara(
     musafiri: suma("musafiri"),
     procent: null as number | null,
   };
+  const pulsisti = new Set<number>();
+  const musafiri = new Set<number>();
+  for (const b of [...bife.filter((b) => b.stare === "prezent"), ...cuToti.bife]) {
+    (b.status === "membru" ? pulsisti : musafiri).add(b.membruId);
+  }
+
   const asteptati = total.prezenti + total.auAnuntat + total.absenti;
   total.procent = asteptati ? Math.round((total.prezenti / asteptati) * 100) : null;
 
@@ -180,7 +190,12 @@ export async function prezentaDinSeara(
             .filter((g) => g.activa && !peGrupa.has(g.id))
             .map((g) => ({ grupaId: g.id, nume: g.nume }))
             .sort((a, b) => a.nume.localeCompare(b.nume, "ro")),
-    cuToti,
+    cuToti: cuToti.intalniri,
+    oameni: {
+      total: pulsisti.size + musafiri.size,
+      pulsisti: pulsisti.size,
+      musafiri: musafiri.size,
+    },
     total,
   };
 }
@@ -203,23 +218,30 @@ function procentul(g: GrupaInSeara): number | null {
 async function cineAVenitLaCuToti(
   data: string,
   grupaIds?: number[],
-): Promise<Seara["cuToti"]> {
+): Promise<{
+  intalniri: Seara["cuToti"];
+  bife: { membruId: number; status: "membru" | "musafir" }[];
+}> {
   const aleZilei = await db
-    .select({ id: evenimente.id, titlu: evenimente.titlu })
+    .select({
+      id: evenimente.id,
+      titlu: evenimente.titlu,
+      peGrupeMici: evenimente.peGrupeMici,
+    })
     .from(evenimente)
     .where(
       and(
         eq(evenimente.data, data),
-        eq(evenimente.peGrupeMici, false),
         eq(evenimente.doarLideri, false),
       ),
     )
     .orderBy(evenimente.ora);
-  if (aleZilei.length === 0) return [];
+  if (aleZilei.length === 0) return { intalniri: [], bife: [] };
 
   const bife = await db
     .select({
       evenimentId: prezenteEveniment.evenimentId,
+      membruId: prezenteEveniment.membruId,
       status: membri.status,
     })
     .from(prezenteEveniment)
@@ -234,12 +256,15 @@ async function cineAVenitLaCuToti(
       ),
     );
 
-  return aleZilei.map((e) => {
+  const cuCati = aleZilei.filter((e) => !e.peGrupeMici).map((e) => {
     const aleLui = bife.filter((b) => b.evenimentId === e.id);
     return {
-      ...e,
+      id: e.id,
+      titlu: e.titlu,
       veniti: aleLui.length,
       musafiri: aleLui.filter((b) => b.status === "musafir").length,
     };
   });
+  // Bifele sunt din toate, ca totalul zilei să iasă ca în graficul serilor.
+  return { intalniri: cuCati, bife };
 }

@@ -68,11 +68,15 @@ export async function GET(cerere: Request) {
     randuri: [
       { ce: "Seri Puls", cat: puls.rezumat.seri },
       {
-        ce: "Pulsiști pe seară, în medie",
+        ce: "Oameni pe seară, în medie (cu musafiri)",
+        cat: puls.rezumat.oameniPeSeara ?? "-",
+      },
+      {
+        ce: "   din care pulsiști",
         cat: puls.rezumat.pulsistiPeSeara ?? "-",
       },
       {
-        ce: "Musafiri pe seară, în medie",
+        ce: "   din care musafiri",
         cat: puls.rezumat.musafiriPeSeara ?? "-",
       },
       { ce: "Prezență medie (%)", cat: puls.rezumat.procent ?? "-" },
@@ -80,6 +84,7 @@ export async function GET(cerere: Request) {
         ce: "Cea mai plină seară (cu musafiri)",
         cat: puls.rezumat.ceaMaiPlina?.total ?? "-",
       },
+      { ce: "Oameni care au fost măcar o dată", cat: puls.rezumat.oameni },
       { ce: "Pulsiști care au fost măcar o dată", cat: puls.rezumat.pulsisti },
       { ce: "Musafiri care au fost măcar o dată", cat: puls.rezumat.musafiri },
       { ce: "Pulsiști noi adăugați", cat: s.rezumat.pulsistiNoi },
@@ -309,12 +314,12 @@ export async function GET(cerere: Request) {
       {
         eticheta: "Media pe seară",
         valoare:
-          "Pulsiști prezenți, fără musafiri. Un om se numără o dată pe seară.",
+          "Toți oamenii prezenți, cu musafiri cu tot. Un om se numără o dată pe seară.",
       },
       {
         eticheta: "Cum se socotesc procentele",
         valoare:
-          "Doar pe membri. Musafirii se numără separat, dar nu intră în medii.",
+          "Doar pe membri: câți au venit din cei așteptați. Musafirii intră în totaluri, nu și în procente.",
       },
       {
         eticheta: "La întâlnirile cu toți",

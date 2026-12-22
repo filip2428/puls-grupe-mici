@@ -121,8 +121,8 @@ export async function GET(
         ? [
             { eticheta: "Seri Puls", valoare: String(f.puls.rezumat.seri) },
             {
-              eticheta: "Pulsiști pe seară, în medie",
-              valoare: f.puls.rezumat.pulsistiPeSeara?.toLocaleString("ro-RO") ?? "-",
+              eticheta: "Oameni pe seară, în medie (cu musafiri)",
+              valoare: f.puls.rezumat.oameniPeSeara?.toLocaleString("ro-RO") ?? "-",
             },
           ]
         : []),

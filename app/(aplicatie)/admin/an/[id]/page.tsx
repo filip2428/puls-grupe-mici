@@ -61,21 +61,22 @@ export default async function PaginaAnArhivat({
         <>
           <Tabel
             titlu="Pe luni"
-            explicatie="Media e de pulsiști pe seară, fără musafiri. „Maxim” e seara cea mai plină, cu musafiri cu tot."
+            explicatie="Media = câți oameni veneau la o seară, cu musafiri cu tot. Maxim = seara cea mai plină. Procentul e doar pe membri."
             capete={["Luna", "Seri", "Media", "Maxim", "%"]}
             randuri={f.puls.luni.map((l) => [
               l.nume,
               l.seri,
-              cuVirgula(l.pulsistiPeSeara),
+              cuVirgula(l.oameniPeSeara),
               l.celMaiMult ?? "-",
               pr(l.procent),
             ])}
           />
           <Tabel
             titlu={`Serile anului (${f.puls.seri.length})`}
-            capete={["Seara", "Pulsiști", "Musafiri", "%"]}
+            capete={["Seara", "Total", "Pulsiști", "Musafiri", "%"]}
             randuri={f.puls.seri.map((z) => [
               z.titlu ? `${dataNumerica(z.data)} · ${z.titlu}` : dataNumerica(z.data),
+              z.total,
               z.pulsisti,
               z.musafiri,
               pr(z.procent),
